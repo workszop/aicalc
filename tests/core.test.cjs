@@ -15,6 +15,10 @@ vm.runInContext(constants + core, context);
 const run = (source) => vm.runInContext(source, context);
 const models = run(`modelsFromCsv(${JSON.stringify(csv)})`);
 context.models = models;
+// The regression numbers below were hand-checked at 3.73 PLN/USD. The built-in rate follows NBP and changes
+// with it; the cost model does not, so the tests run at the rate they were checked with.
+assert.equal(run('validateField("fx", DEFAULTS.fx).valid'), true, 'the built-in rate is a valid rate');
+run('DEFAULTS.fx = 3.73');
 const defaults = run('({ ...DEFAULTS, lang: "en", models: [] })');
 
 assert.equal(models.length, 11, 'built-in CSV has eleven models');
@@ -389,8 +393,8 @@ for (const lang of ['pl', 'en']) assert.equal(run(`T.${lang}.aMinute`), undefine
 assert.ok(!/MINUTE_OF_WORK|Minuta pracy|Minute of work/.test(html), 'index.html has no minute-of-work comparison');
 
 // Task 10: price-check metadata is exposed per model
-assert.equal(models[0].checkedAt, '2026-11-06', 'checkedAt parsed from CSV');
-assert.ok(models.every((m) => m.checkedAt === '2026-11-06'), 'every built-in price checked 2026-11-06');
+assert.equal(models[0].checkedAt, csv.split('\n')[1].split(',').find((c) => /^\d{4}-\d{2}-\d{2}$/.test(c)), 'checkedAt parsed from CSV');
+assert.ok(models.every((m) => /^\d{4}-\d{2}-\d{2}$/.test(m.checkedAt) && m.checkedAt >= '2026-11-06'), 'every built-in price has a check date');
 assert.ok(String(models[0].source).startsWith('https://'), 'source URL parsed from CSV');
 for (const lang of ['pl', 'en']) { assert.equal(typeof run(`T.${lang}.thSource`), 'string'); assert.equal(typeof run(`T.${lang}.sourceLink`), 'string'); }
 

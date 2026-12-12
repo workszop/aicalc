@@ -32,6 +32,8 @@ indexModels.forEach((m, i) => {
 assert.deepEqual(JSON.parse(JSON.stringify(sub.TOK_PER_WORD)), JSON.parse(JSON.stringify(indexTok.TOK_PER_WORD)), 'TOK_PER_WORD matches');
 assert.equal(sub.BASE_FAMILY, indexTok.BASE_FAMILY);
 assert.equal(sub.EN_WORD_FACTOR, indexTok.EN_WORD_FACTOR);
+// The built-in USD/PLN rate (the NBP average rate of the day it was set) is the same on every page.
+assert.equal(sub.SHARED_FIELDS.fx.def, vm.runInContext('DEFAULTS.fx', idx), 'the built-in rate matches index.html');
 
 // ─── sub/sub.css tokens ───
 const trimEnds = (text) => text.split('\n').map((line) => line.replace(/\s+$/, '')).join('\n');

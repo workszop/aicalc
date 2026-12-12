@@ -8,6 +8,11 @@ vm.runInContext(fs.readFileSync(path.join(__dirname, '../sub/core.js'), 'utf8'),
 const C = vm.runInContext('globalThis.SubCore', context);
 const { MODELS, SHARED_FIELDS, SEAT_FIELDS, AGENT_FIELDS } = C;
 const near = (a, b, tol) => Math.abs(a - b) <= tol;
+// The hand checks below were made at 3.73 PLN/USD. The built-in rate follows NBP and changes with it;
+// the cost model does not, so the tests run at the rate they were checked with.
+const TEST_FX = 3.73;
+assert.ok(C.validateValue(SHARED_FIELDS.fx, SHARED_FIELDS.fx.def).valid, 'the built-in rate is a valid rate');
+SHARED_FIELDS.fx.def = TEST_FX;
 const noNaN = (o, p = '') => Object.entries(o).forEach(([k, v]) => {
   if (v && typeof v === 'object' && !Array.isArray(v) && !(typeof v.name === 'string' && v.pin !== undefined)) noNaN(v, p + k + '.');
   else assert.ok(!(typeof v === 'number' && Number.isNaN(v)), 'NaN at ' + p + k);
@@ -36,7 +41,7 @@ assert.equal(C.loadState([SHARED_FIELDS, AGENT_FIELDS], { model: 'Anthropic Clau
 ['OpenAI GPT-5.6 Luna', 'OpenAI GPT-5.6 Terra', 'OpenAI GPT-5.6 Sol', 'Anthropic Claude Haiku 4.5', 'Anthropic Claude Sonnet 5', 'Anthropic Claude Opus 5']
   .forEach((name) => assert.ok(!MODELS.some((m) => m.name === name), name + ' is no longer built in'));
 assert.equal(MODELS.length, 11);
-assert.ok(MODELS.every((m) => m.checkedAt === '2026-11-06'), 'every built-in price checked 2026-11-06');
+assert.ok(MODELS.every((m) => /^\d{4}-\d{2}-\d{2}$/.test(m.checkedAt) && m.checkedAt >= '2026-11-06'), 'every built-in price has a check date');
 
 assert.equal(C.familyFactor('openai', 'pl'), 1);
 const terra = find('Terra');

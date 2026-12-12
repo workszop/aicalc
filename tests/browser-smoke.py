@@ -654,6 +654,19 @@ def copy_shared(source_root: Path, fixture_root: Path) -> None:
         shutil.copytree(source_root / "tests" / "fixtures", fixture_root / "fixtures")
 
 
+# Flows that check hand-computed numbers or a boundary case (6839.25; at 100 users two GB10 units cost more than
+# the API) run at the USD/PLN rate those were worked out with. The built-in rate follows NBP and changes.
+BASELINE_FX = "3.73"
+
+
+def pin_rate(html: str) -> str:
+    import re
+    html, n = re.subn(r"(const DEFAULTS = \{[\s\S]*?\bfx: )[0-9.]+", lambda m: m.group(1) + BASELINE_FX, html, count=1)
+    if n != 1:
+        raise SmokeFailure("no built-in rate in index.html DEFAULTS")
+    return html
+
+
 @contextmanager
 def capacity_fixture(index: Path):
     """Yield a temporary app copy with the real-browser capacity flow appended."""
@@ -670,7 +683,7 @@ def capacity_fixture(index: Path):
         fixture_root = Path(directory)
         fixture_index = fixture_root / "index.html"
         fixture_index.write_text(
-            source.replace(marker, CAPACITY_SMOKE_SCRIPT + "\n" + marker, 1),
+            pin_rate(source.replace(marker, CAPACITY_SMOKE_SCRIPT + "\n" + marker, 1)),
             encoding="utf-8",
         )
         assets = index.parent / "assets"
@@ -1010,7 +1023,7 @@ window.addEventListener('load', async () => {
   try {
     const before = api();
     const fxRow = () => JSON.stringify(buildAssumptions()).match(/Kurs USD\/PLN[^\]]*/)[0];
-    expect($('#fx').value === '3.73' && /sprawdzone 14\.09\.2026/.test(fxRow()), `built-in rate ${$('#fx').value}`);
+    expect($('#fx').value === '3.73' && /Wartość wbudowana to kurs średni NBP z 11\.12\.2026/.test(fxRow()), `built-in rate ${$('#fx').value}`);
     click('#priceUpdate');
     click('#priceFetch');
     await until(() => panel().dataset.state !== 'loading', 'fetch');
@@ -1041,7 +1054,7 @@ window.addEventListener('load', async () => {
     click('#priceClose');
     const fx = $('#fx');
     fx.value = '4'; fx.dispatchEvent(new Event('input', { bubbles: true }));
-    expect(state.fx === 4 && /sprawdzone 14\.09\.2026/.test(fxRow()), 'a manual rate is still described as the NBP one');
+    expect(state.fx === 4 && /Wartość wbudowana to kurs średni NBP z 11\.12\.2026/.test(fxRow()), 'a manual rate is still described as the NBP one');
     click('#priceUpdate');
     expect($('#priceRestore').textContent === 'Przywróć ceny wbudowane' && $('#priceStatus').textContent === 'Ceny wbudowane, sprawdzone 2026-09-13', `after a manual edit: ${$('#priceStatus').textContent}`);
     click('#priceRestore');
@@ -1139,7 +1152,7 @@ def baseline_index(html: str) -> str:
     html, n = re.subn(r"(const DEFAULTS = \{[\s\S]*?\n  model: ')[^']*(')", lambda m: m.group(1) + BASELINE_INDEX_MODEL + m.group(2), html, count=1)
     if n != 1:
         raise SmokeFailure("baseline: no default model in index.html DEFAULTS")
-    return html
+    return pin_rate(html)
 
 
 @contextmanager

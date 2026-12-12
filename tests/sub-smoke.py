@@ -881,6 +881,9 @@ def page_fixture(page: str, flow: str, head: str = ""):
             text = text.replace("</head>", head + "\n</head>", 1)
         (root / page).write_text(text, encoding="utf-8")
         shutil.copytree(ROOT / "sub", root / "sub")
+        # Flows check hand-computed numbers, so they run at the rate those were computed with.
+        core = root / "sub" / "core.js"
+        core.write_text(baseline_rate(core.read_text(encoding="utf-8"), RATE_PATTERN), encoding="utf-8")
         if (ROOT / "assets").is_dir():
             shutil.copytree(ROOT / "assets", root / "assets")
         shutil.copytree(ROOT / "tests" / "fixtures", root / "fixtures")
@@ -990,7 +993,20 @@ def baseline_core(core_js: str) -> str:
     j = core_js.index("];", i) + 2
     out = core_js[:i] + models + core_js[j:]
     out = _pin_default(out, "const SEAT_FIELDS = {", BASELINE_SEAT_MODEL)
-    return _pin_default(out, "const AGENT_FIELDS = {", BASELINE_AGENT_MODEL)
+    return baseline_rate(_pin_default(out, "const AGENT_FIELDS = {", BASELINE_AGENT_MODEL), RATE_PATTERN)
+
+
+# The USD/PLN rate of that day: the built-in rate follows NBP, the frozen numbers (487.64, 835.70, 6839.25) do not.
+BASELINE_FX = "3.73"
+RATE_PATTERN = r"(\bfx:\s*num\()[0-9.]+"
+
+
+def baseline_rate(text: str, pattern: str) -> str:
+    import re
+    out, n = re.subn(pattern, lambda m: m.group(1) + BASELINE_FX, text, count=1)
+    if n != 1:
+        raise SmokeFailure("baseline: no built-in rate to pin")
+    return out
 
 
 def baseline_index(html: str) -> str:

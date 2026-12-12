@@ -62,8 +62,8 @@ jeszcze niedostępne):
 - <https://workszop.github.io/aicalc/jak-placimy.html>
 
 Wspólne założenia: kwoty są szacunkami, w PLN netto (bez VAT); kurs `fx` =
-3,73 PLN/USD (wartość wbudowana; panel „Ceny modeli” pobiera aktualny kurs
-średni NBP), `workDays` = 250 dni w roku,
+4,1325 PLN/USD (wartość wbudowana: kurs średni NBP z 2026-12-11, tabela
+241/A/NBP/2026; panel „Ceny modeli” pobiera aktualny kurs średni NBP), `workDays` = 250 dni w roku,
 `users` = 20. Żadna strona nie wycenia czasu pracy ludzi: nie ma stawki
 godzinowej ani porównania z pracą ręczną. Ceny modeli i współczynniki tokenów
 pochodzą z tej samej migawki co `index.html` (pilnuje tego
@@ -425,7 +425,8 @@ endpointy są wtedy czytane z `<katalog listy>/endpoints/<id z / jako __>.json`,
 a kurs z `<katalog listy>/nbp-usd.json`.
 
 Skrypt i cotygodniowy PR (niżej) aktualizują tylko ceny modeli; wbudowany kurs
-3,73 zmienia się ręcznie, bo zależą od niego oczekiwane wartości w testach.
+(4,1325) zmienia się ręcznie w `DEFAULTS` w `index.html` i w `SHARED_FIELDS`
+w `sub/core.js`, bo zależą od niego oczekiwane wartości w testach.
 
 ### Skrypt i cotygodniowy PR
 
@@ -514,8 +515,9 @@ opcjonalnych stawek oznaczają brak danej taryfy.
 
 ## Założenia, które trzeba sprawdzić przed decyzją
 
-- Ceny modeli były sprawdzone **2026-11-06** w cennikach twórców (OpenAI,
-  Anthropic, DeepSeek, Google) i w ich endpointach w OpenRouter. Lista wbudowana
+- Ceny modeli były sprawdzone **2026-12-12** w endpointach twórców w OpenRouter
+  (OpenAI, Anthropic, Google) i w cenniku DeepSeek (w weekend OpenRouter podaje
+  jego stawkę poza szczytem, czyli połowę ceny standardowej). Lista wbudowana
   ma 11 modeli: OpenAI GPT-6 Luna, GPT-6.1 Terra, GPT-6.1 Sol, GPT-6 Astra;
   Anthropic Claude Haiku 5.5, Sonnet 5.5, Opus 5.5, Fable 5.1; DeepSeek V4.1
   Flash, V4 Pro 0813; Google Gemini 3.8 Flash. Próg długiego kontekstu ma tylko
@@ -606,8 +608,8 @@ PLN 35,000 (available up to 100 users, sized with an 80% utilization ceiling), a
 RAG software layer (SaaS 5,000 PLN per month with API/cloud;
 a 150,000 PLN licence with a 20,000 PLN yearly support contract on hardware).
 It is an estimate, not a quote or a capacity guarantee. Open `index.html` directly or
-serve the directory with Python. Prices were checked on 6 Nov 2026 at the model
-creators' own pricing pages (default models: GPT-6.1 Terra for RAG,
+serve the directory with Python. Prices were checked on 12 Dec 2026 at the model
+creators' own endpoints and pricing pages (default models: GPT-6.1 Terra for RAG,
 GPT-6.1 Sol for seats and the agent); token
 factors are illustrative and hardware throughput is not production-verified.
 On desktop, editable inputs live in a left settings sidebar; on small screens,
