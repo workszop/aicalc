@@ -390,7 +390,8 @@ AGENT_PLANT_FLOW = r"""
 # creator endpoints come from fixtures/endpoints/ next to it. Real data except the Haiku 4.5 creator
 # output (5.5 instead of 5), the "normal change" these flows apply.
 PRICES_QUERY = "?pricesUrl=fixtures/openrouter-models.json"
-PRICES_BAD_QUERY = "?pricesUrl=fixtures/missing.json"
+# Neither the list nor nbp-usd.json exists in that directory.
+PRICES_BAD_QUERY = "?pricesUrl=fixtures/none/missing.json"
 PRICES_PRELUDE = PRELUDE + r"""
 const until = async (fn, label, ms = 8000) => {
   const t0 = performance.now();
@@ -440,8 +441,8 @@ window.addEventListener('load', async () => {
     expect(!$('#priceNew tr[data-openrouter="google/gemini-3.8-flash"]') && SubCore.MODELS.some((m) => m.id === 'gemini-3.8-flash'), 'Gemini 3.8 Flash is a built-in model, not a candidate');
     expect(!$('#priceNew tr[data-openrouter^="qwen/"]'), 'qwen candidate listed');
     expect(panel().getBoundingClientRect().right <= window.innerWidth + 0.5, 'panel wider than the viewport');
-    // accept only Claude Haiku 4.5 output 5 -> 5.5
-    document.querySelectorAll('#priceChanges input:checked').forEach((b) => { b.checked = false; b.dispatchEvent(new Event('change', { bubbles: true })); });
+    // accept only Claude Haiku 4.5 output 5 -> 5.5 (the rate has its own flow)
+    document.querySelectorAll('#priceResults input:checked').forEach((b) => { b.checked = false; b.dispatchEvent(new Event('change', { bubbles: true })); });
     expect($('#priceApply').disabled, 'apply enabled with nothing selected');
     const box = $('#priceChanges tr[data-model-id="claude-haiku-4-5-20251001"][data-field="pout"] input');
     box.checked = true; box.dispatchEvent(new Event('change', { bubbles: true }));
@@ -465,7 +466,7 @@ window.addEventListener('load', async () => {
     // English labels
     click('#priceClose');
     click('[data-lang="en"]');
-    expect($('#pricesBtn').textContent === 'Model prices' && $('#priceFetch').textContent === 'Fetch current prices', 'EN labels');
+    expect($('#pricesBtn').textContent === 'Model prices' && $('#priceFetch').textContent === 'Fetch current prices and rate', 'EN labels');
     click('[data-lang="pl"]');
     setField('model', defaults.model);
     expect(card.dataset.monthly === '487.64', 'built-in number not back');
@@ -486,7 +487,7 @@ window.addEventListener('load', async () => {
     click('#priceFetch');
     await until(() => panel().dataset.state !== 'loading', 'fetch');
     expect(panel().dataset.state === 'error', `state ${panel().dataset.state}`);
-    expect($('#priceMsg').textContent === 'Nie udało się pobrać cen z OpenRouter. Spróbuj później.', `error message ${$('#priceMsg').textContent}`);
+    expect($('#priceMsg').textContent === 'Nie udało się pobrać cen z OpenRouter ani kursu z NBP. Spróbuj później.', `error message ${$('#priceMsg').textContent}`);
     expect(card.dataset.monthly === '487.64' && localStorage.getItem(STORE) === null && document.body.dataset.prices === 'builtin', 'error path changed something');
     expect($('#priceApply').closest('.pp-foot').hidden, 'apply shown on error');
     finish({ ok: true, assertions: assertions.n, viewport: viewport() });
@@ -556,6 +557,8 @@ window.addEventListener('load', async () => {
     expect(panel().dataset.state === 'ready' && panel().dataset.changes === '5', `state ${panel().dataset.state}`);
     const box = [...document.querySelectorAll('#priceNew input')].find((b) => b.closest('tr').dataset.openrouter === 'openai/gpt-6.1-terra');
     box.checked = true; box.dispatchEvent(new Event('change', { bubbles: true }));
+    // prices only: the rate has its own flow
+    const rate = $('#priceFx input'); rate.checked = false; rate.dispatchEvent(new Event('change', { bubbles: true }));
     click('#priceApply');
     expect(SubCore.MODELS.some((m) => m.id === 'gpt-6.1-terra') && $('[data-field="model"] option[value="OpenAI GPT-6.1 Terra"]'), 'added model not offered');
     expect(SubCore.MODELS.filter((m) => m.family === 'gemini').length === 1, 'Gemini 3.8 Flash stays the only Gemini model');
@@ -575,6 +578,170 @@ window.addEventListener('load', async () => {
 """
 
 # Narrow phones: the agent page in an iframe 360 / 320 px wide. Tables may scroll inside .table-wrap, the page may not.
+# ─── USD/PLN rate (NBP) in the price panel ───
+# The rate is fixtures/nbp-usd.json next to the feed: the real NBP answer of 2026-12-12 (4.1325, table 241/A/NBP/2026).
+PRICES_NO_FEED_QUERY = "?pricesUrl=fixtures/missing.json"
+PRICES_NO_RATE_QUERY = "?pricesUrl=fixtures/no-rate/openrouter-models.json"
+AGENT_FX_FLOW = r"""
+<script>
+window.addEventListener('load', async () => {
+""" + PRICES_PRELUDE + r"""
+  try {
+    const card = $('#agentCard');
+    const defaults = SubCore.defaultsOf(SubCore.SHARED_FIELDS, SubCore.AGENT_FIELDS);
+    const fxField = () => $('[data-field="fx"]').value;
+    const uncheck = (b) => { b.checked = false; b.dispatchEvent(new Event('change', { bubbles: true })); };
+    click('#pricesBtn');
+    expect($('#priceFetch').textContent === 'Pobierz aktualne ceny i kurs' && $('#priceRestore').textContent === 'Przywróć ceny wbudowane', 'labels before a fetch');
+    expect(/Kurs USD\/PLN to kurs średni NBP \(tabela A\), pobierany razem z cenami\./.test($('.pp-intro').textContent), 'intro does not name NBP');
+    click('#priceFetch');
+    await until(() => panel().dataset.state !== 'loading', 'fetch');
+    expect(panel().dataset.state === 'ready' && panel().dataset.fx === 'changed' && panel().dataset.pricesFailed === 'false' && panel().dataset.changes === '5', `ready ${panel().dataset.state} fx ${panel().dataset.fx}`);
+    const row = $('#priceFx tr[data-fx-row]');
+    expect(row && row.querySelector('input').checked && /3,73 → 4,1325/.test(row.textContent) && /\+10,8%/.test(row.textContent) && !row.querySelector('[data-flag="big"]'), `rate row ${row && row.textContent}`);
+    expect($('#priceFx .hint').textContent === 'Kurs średni NBP z 2026-12-11, tabela 241/A/NBP/2026.', `rate source ${$('#priceFx .hint').textContent}`);
+    expect(/Kurs NBP: 3,73 → 4,1325\.$/.test($('#priceMsg').textContent), `message ${$('#priceMsg').textContent}`);
+    expect($('#priceFx').compareDocumentPosition($('#priceChanges')) & Node.DOCUMENT_POSITION_FOLLOWING, 'the rate is not above the price changes');
+    expect(panel().getBoundingClientRect().right <= window.innerWidth + 0.5, 'panel wider than the viewport');
+    // the rate alone
+    document.querySelectorAll('#priceChanges input:checked').forEach(uncheck);
+    expect(!$('#priceApply').disabled, 'apply disabled although the rate is selected');
+    click('#priceApply');
+    expect(panel().dataset.state === 'applied' && $('#priceMsg').textContent === 'Zastosowano zaznaczone zmiany: 1.', `applied ${panel().dataset.state}: ${$('#priceMsg').textContent}`);
+    const want = SubCore.computeAgentResults(Object.assign({}, defaults, { fx: 4.1325 }), SubCore.MODELS);
+    expect(fxField() === '4.1325' && card.dataset.monthly === SubUI.dataNum(want.monthly) && card.dataset.monthly !== '487.64', `rate ${fxField()}, monthly ${card.dataset.monthly}`);
+    const store = JSON.parse(localStorage.getItem(STORE));
+    expect(store.fx.rate === 4.1325 && store.fx.date === '2026-12-11' && store.fx.no === '241/A/NBP/2026' && Object.keys(store.changes).length === 0 && store.added.length === 0, `store ${localStorage.getItem(STORE)}`);
+    expect(localStorage.getItem('edulab-aicalc-fx-seen-agent') === store.fx.appliedAt, 'this page did not mark the rate as taken');
+    expect(JSON.parse(localStorage.getItem('edulab-aicalc-agent-v1')).fx === 4.1325, 'page state saved without the rate');
+    expect(document.body.dataset.prices === 'builtin', 'a rate-only store is reported as updated prices');
+    expect($('#priceStatus').textContent === 'Ceny wbudowane, sprawdzone 2026-09-13 · kurs NBP 4,1325 z 2026-12-11', `status ${$('#priceStatus').textContent}`);
+    expect($('#priceRestore').textContent === 'Przywróć ceny i kurs wbudowane' && !$('#priceRestore').disabled, 'restore label with a stored rate');
+    // a second fetch: nothing to change
+    click('#priceFetch');
+    await until(() => panel().dataset.state !== 'loading', 'second fetch');
+    expect(panel().dataset.fx === 'same' && !$('#priceFx input') && $('#priceFx .pp-ok').textContent === 'Kurs USD/PLN jest aktualny: 4,1325.', `second fetch ${panel().dataset.fx}`);
+    click('#priceCancel');
+    // English
+    click('[data-lang="en"]');
+    click('#pricesBtn');
+    expect($('#priceFetch').textContent === 'Fetch current prices and rate' && $('#priceStatus').textContent === 'Built-in prices, checked 2026-09-13 · NBP rate 4.1325 of 2026-12-11', `EN ${$('#priceStatus').textContent}`);
+    click('[data-lang="pl"]');
+    // restore takes the rate back too
+    click('#priceRestore');
+    expect(fxField() === '3.73' && card.dataset.monthly === '487.64' && localStorage.getItem(STORE) === null, `restore: rate ${fxField()}, monthly ${card.dataset.monthly}`);
+    expect($('#priceMsg').textContent === 'Przywrócono ceny i kurs wbudowane.' && $('#priceRestore').textContent === 'Przywróć ceny wbudowane', 'restore message or label');
+    finish({ ok: true, assertions: assertions.n, viewport: viewport() });
+  } catch (error) {
+    finish({ ok: false, error: String(error && error.message || error), assertions: assertions.n });
+  }
+});
+</script>
+"""
+# OpenRouter is down, NBP answers: the rate can still be applied and the price failure is said out loud.
+AGENT_FX_ONLY_FLOW = r"""
+<script>
+window.addEventListener('load', async () => {
+""" + PRICES_PRELUDE + r"""
+  try {
+    click('#pricesBtn');
+    click('#priceFetch');
+    await until(() => panel().dataset.state !== 'loading', 'fetch');
+    expect(panel().dataset.state === 'ready' && panel().dataset.pricesFailed === 'true' && panel().dataset.fx === 'changed', `state ${panel().dataset.state} ${panel().dataset.pricesFailed} ${panel().dataset.fx}`);
+    expect($('#priceChanges .pp-err').textContent === 'Nie udało się pobrać cen z OpenRouter. Spróbuj później.' && !$('#priceChanges .pp-ok'), 'the price failure is not shown in the results');
+    expect($('#priceMsg').textContent === 'Nie udało się pobrać cen z OpenRouter. Spróbuj później. Kurs NBP: 3,73 → 4,1325.', `message ${$('#priceMsg').textContent}`);
+    expect(!$('#priceApply').disabled, 'apply disabled');
+    click('#priceApply');
+    expect($('[data-field="fx"]').value === '4.1325' && document.body.dataset.prices === 'builtin' && $('#agentCard').dataset.monthly !== '487.64', 'the rate was not applied');
+    finish({ ok: true, assertions: assertions.n, viewport: viewport() });
+  } catch (error) {
+    finish({ ok: false, error: String(error && error.message || error), assertions: assertions.n });
+  }
+});
+</script>
+"""
+# NBP is down, the list answers: prices work, the rate stays and the panel says so.
+AGENT_FX_FAILED_FLOW = r"""
+<script>
+window.addEventListener('load', async () => {
+""" + PRICES_PRELUDE + r"""
+  try {
+    click('#pricesBtn');
+    click('#priceFetch');
+    await until(() => panel().dataset.state !== 'loading', 'fetch');
+    expect(panel().dataset.state === 'ready' && panel().dataset.pricesFailed === 'false' && panel().dataset.fx === 'failed', `state ${panel().dataset.state} ${panel().dataset.pricesFailed} ${panel().dataset.fx}`);
+    expect($('#priceFx .pp-err').textContent === 'Nie udało się pobrać kursu z NBP. Kurs zostaje bez zmian: 3,73.', `rate failure ${$('#priceFx') && $('#priceFx').textContent}`);
+    expect(/Nie udało się pobrać kursu z NBP\. Kurs zostaje bez zmian: 3,73\.$/.test($('#priceMsg').textContent), `message ${$('#priceMsg').textContent}`);
+    expect(!$('#priceFx input') && $('#priceApply').disabled, 'a failed rate can be applied');
+    expect($('[data-field="fx"]').value === '3.73' && localStorage.getItem(STORE) === null && $('#agentCard').dataset.monthly === '487.64', 'the failure changed something');
+    finish({ ok: true, assertions: assertions.n, viewport: viewport() });
+  } catch (error) {
+    finish({ ok: false, error: String(error && error.message || error), assertions: assertions.n });
+  }
+});
+</script>
+"""
+# A rate accepted on another page: taken once on load, over this page's saved rate.
+FX_STORE_TEXT = '{"version":1,"updatedAt":"2026-12-12T09:00:00.000Z","changes":{},"added":[],"fx":{"rate":4.1325,"date":"2026-12-11","no":"241/A/NBP/2026","appliedAt":"2026-12-12T09:00:00.000Z"}}'
+FX_PLANT_HEAD = ("<script>try { localStorage.setItem('edulab-aicalc-prices-v1', " + json.dumps(FX_STORE_TEXT) + "); "
+                 "localStorage.setItem('edulab-aicalc-seats-v1', '{\"fx\":3.9}'); } catch (e) {}</script>")
+SEATS_FX_STORED_FLOW = r"""
+<script>
+(() => {
+""" + PRICES_PRELUDE + r"""
+  try {
+    const defaults = SubCore.defaultsOf(SubCore.SHARED_FIELDS, SubCore.SEAT_FIELDS);
+    const want = SubCore.computeSeatResults(Object.assign({}, defaults, { fx: 4.1325 }), SubCore.MODELS);
+    expect($('[data-field="fx"]').value === '4.1325', `rate on load ${$('[data-field="fx"]').value}`);
+    expect($('#seatCards [data-option="api"]').dataset.monthly === SubUI.dataNum(want.api.monthly), `api ${$('#seatCards [data-option="api"]').dataset.monthly}`);
+    expect(document.body.textContent.includes('kurs 4,1325'), 'the subscription breakdown does not show the rate with four decimals');
+    expect(localStorage.getItem('edulab-aicalc-fx-seen-seats') === '2026-12-12T09:00:00.000Z' && JSON.parse(localStorage.getItem('edulab-aicalc-seats-v1')).fx === 4.1325, 'the taken rate was not saved');
+    expect(document.body.dataset.prices === 'builtin', 'a rate-only store is reported as updated prices');
+    click('#pricesBtn');
+    expect($('#priceStatus').textContent === 'Ceny wbudowane, sprawdzone 2026-09-13 · kurs NBP 4,1325 z 2026-12-11' && $('#priceRestore').textContent === 'Przywróć ceny i kurs wbudowane', `status ${$('#priceStatus').textContent}`);
+    finish({ ok: true, assertions: assertions.n, viewport: viewport() });
+  } catch (error) {
+    finish({ ok: false, error: String(error && error.message || error), assertions: assertions.n });
+  }
+})();
+</script>
+"""
+# The same store, already taken by this page, and the rate edited by hand afterwards: the edit stays.
+FX_SEEN_HEAD = FX_PLANT_HEAD.replace("} catch (e) {}", "localStorage.setItem('edulab-aicalc-fx-seen-seats', '2026-12-12T09:00:00.000Z'); } catch (e) {}")
+SEATS_FX_SEEN_FLOW = r"""
+<script>
+(() => {
+""" + PRICES_PRELUDE + r"""
+  try {
+    expect($('[data-field="fx"]').value === '3.9', `a manual rate was overwritten: ${$('[data-field="fx"]').value}`);
+    click('#pricesBtn');
+    expect($('#priceStatus').textContent === 'Ceny wbudowane, sprawdzone 2026-09-13' && $('#priceRestore').textContent === 'Przywróć ceny wbudowane', `status ${$('#priceStatus').textContent}`);
+    click('#priceRestore');
+    expect($('[data-field="fx"]').value === '3.9' && localStorage.getItem(STORE) === null && $('#priceMsg').textContent === 'Przywrócono ceny wbudowane.', 'restore touched a manual rate');
+    finish({ ok: true, assertions: assertions.n, viewport: viewport() });
+  } catch (error) {
+    finish({ ok: false, error: String(error && error.message || error), assertions: assertions.n });
+  }
+})();
+</script>
+"""
+PAY_FX_HEAD = "<script>try { localStorage.setItem('edulab-aicalc-prices-v1', " + json.dumps(FX_STORE_TEXT) + "); } catch (e) {}</script>"
+PAY_FX_FLOW = r"""
+<script>
+(() => {
+""" + PRELUDE + r"""
+  try {
+    const app = $('[data-price="app"]');
+    const cheapest = SubCore.SEAT_PLANS.slice().sort((a, b) => a.usd - b.usd)[0];
+    expect(app.textContent.includes('przy kursie 4,1325') && app.textContent.includes(SubUI.money(cheapest.usd * 4.1325)), `app price ${app.textContent}`);
+    finish({ ok: true, assertions: assertions.n, viewport: viewport() });
+  } catch (error) {
+    finish({ ok: false, error: String(error && error.message || error), assertions: assertions.n });
+  }
+})();
+</script>
+"""
+
 NARROW_VIEWPORTS = ((360, 800), (320, 700))
 NARROW_FRAME_PAGE = """<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0">
 <div id="probe"></div><iframe src="{page}?pricesUrl=fixtures/openrouter-models.json" width="{w}" height="{h}" style="border:0;display:block"></iframe>
@@ -845,6 +1012,11 @@ def run_prices(browser, lines: list[str]) -> None:
         ("agent.html", "prices-stored", AGENT_PRICES_STORED_FLOW, PRICES_PLANT_HEAD, ""),
         ("agent.html", "prices-corrupt", AGENT_PRICES_CORRUPT_FLOW, PRICES_CORRUPT_HEAD, ""),
         ("seats.html", "prices", SEATS_PRICES_FLOW, "", PRICES_QUERY),
+        ("agent.html", "rate", AGENT_FX_FLOW, "", PRICES_QUERY),
+        ("agent.html", "rate-only", AGENT_FX_ONLY_FLOW, "", PRICES_NO_FEED_QUERY),
+        ("agent.html", "rate-failed", AGENT_FX_FAILED_FLOW, "", PRICES_NO_RATE_QUERY),
+        ("seats.html", "rate-stored", SEATS_FX_STORED_FLOW, FX_PLANT_HEAD, ""),
+        ("seats.html", "rate-seen", SEATS_FX_SEEN_FLOW, FX_SEEN_HEAD, ""),
     ]
     for page, tag, flow, head, query in cases:
         with page_fixture(page, flow, head) as root:
@@ -866,7 +1038,7 @@ def run() -> list[str]:
     run_page(browser, "agent.html", "agent", AGENT_FLOW, "", lines, head_flows=[("old-save", AGENT_PLANT_FLOW, AGENT_PLANT_HEAD)])
     run_narrow(browser, "agent.html", lines)
     run_prices(browser, lines)
-    run_page(browser, "jak-placimy.html", "pay", PAY_FLOW, "", lines)
+    run_page(browser, "jak-placimy.html", "pay", PAY_FLOW, "", lines, head_flows=[("stored-rate", PAY_FX_FLOW, PAY_FX_HEAD)])
     return lines
 
 

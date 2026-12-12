@@ -2,11 +2,20 @@
 // (globalThis.PriceSync), in node (module.exports) and in scripts/update-prices.mjs.
 // The model list (/api/v1/models) is used to discover models; prices, context and max output come from the
 // model creator's own endpoint (/api/v1/models/{id}/endpoints, tag = CREATOR_TAG), never from another host.
+// The USD/PLN rate is the average rate of the National Bank of Poland (table A), read with the prices.
 (function () {
 // ─── Constants ───
 const FEED_URL = 'https://openrouter.ai/api/v1/models';
 // Exact endpoint tag of the model's creator. Tag variants (openai/flex, openai/fast, alibaba/us-east-1) are other tiers.
 const CREATOR_TAG = { openai: 'openai', anthropic: 'anthropic', deepseek: 'deepseek', qwen: 'alibaba', google: 'google-ai-studio' };
+// NBP Web API: the latest average USD rate (table A, published on working days). No key, CORS open.
+const NBP_URL = 'https://api.nbp.pl/api/exchangerates/rates/a/usd/?format=json';
+// Test feeds read the rate from this file next to the list file.
+const NBP_FILE = 'nbp-usd.json';
+const NBP_NO_RE = /^\d{1,3}\/A\/NBP\/\d{4}$/;
+// Same bounds as the fx field of every page.
+const FX_MIN = 0.1;
+const FX_MAX = 100;
 const CONCURRENCY = 4;
 const STORE_KEY = 'edulab-aicalc-prices-v1';
 const STORE_VERSION = 1;
@@ -52,6 +61,7 @@ function cleanText(v, max = 120) {
 const hasTiers = (m) => Boolean(m.tier) || (m.tierAbove !== undefined && m.tierAbove !== null);
 const isPosInt = (v) => Number.isInteger(v) && v > 0 && v <= MAX_NUMBER;
 const isPrice = (v) => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= MAX_NUMBER;
+const isFx = (v) => typeof v === 'number' && Number.isFinite(v) && v >= FX_MIN && v <= FX_MAX;
 const skipId = (id) => id.startsWith('~') || id.endsWith(':batch');
 const providerOf = (orId) => String(orId).slice(0, String(orId).indexOf('/'));
 // Where a model's endpoint list lives: the OpenRouter API, or a file name in a fixture directory.
@@ -286,6 +296,27 @@ function creatorUpdate(models, data, limit = 15, day = today()) {
   };
 }
 
+// ─── Exchange rate (NBP) ───
+// { rate, date, no } from { code: 'USD', rates: [{ no, effectiveDate, mid }] }; throws on anything else.
+function parseNbp(json) {
+  const bad = (msg) => { throw new Error('NBP: ' + msg); };
+  if (!isObj(json) || json.code !== 'USD' || !Array.isArray(json.rates) || !json.rates.length) bad('expected { code: "USD", rates: [...] }');
+  const r = json.rates[json.rates.length - 1];
+  if (!isObj(r) || !isFx(r.mid)) bad('no usable mid rate');
+  if (typeof r.effectiveDate !== 'string' || !DATE_RE.test(r.effectiveDate)) bad('no effective date');
+  return { rate: Math.round(r.mid * 1e4) / 1e4, date: r.effectiveDate, no: typeof r.no === 'string' && NBP_NO_RE.test(r.no) ? r.no : '' };
+}
+// The rate in use against the NBP one: { old, next, date, no, pctChange, same, big }. A move above BIG_CHANGE
+// is flagged like a price: shown, not pre-selected.
+function fxUpdate(current, nbp) {
+  const pctChange = current > 0 ? (nbp.rate - current) / current * 100 : null;
+  return {
+    old: current, next: nbp.rate, date: nbp.date, no: nbp.no, pctChange,
+    same: relDiff(current, nbp.rate) < EPSILON,
+    big: pctChange === null || Math.abs(pctChange) > BIG_CHANGE * 100,
+  };
+}
+
 // ─── Apply ───
 // changes: accepted diff rows; added: candidate models. Returns a new array, the input is not touched.
 function applyUpdate(models, update, day = today()) {
@@ -315,10 +346,13 @@ function appendAdded(list, added) {
 }
 
 // ─── Browser store ───
-// { version: 1, updatedAt, changes: { id: { pin?, pout?, ctx?, maxOutput?, checkedAt } }, added: [model...] }
+// { version: 1, updatedAt, changes: { id: { pin?, pout?, ctx?, maxOutput?, checkedAt } }, added: [model...],
+//   fx?: { rate, date, no, appliedAt } }   fx: the accepted NBP rate; appliedAt tells one apply from the next.
 function overridesFrom(prev, update, updatedAt = new Date().toISOString()) {
   const day = String(updatedAt).slice(0, 10);
   const store = { version: STORE_VERSION, updatedAt, changes: {}, added: [] };
+  if (prev && isObj(prev.fx)) store.fx = Object.assign({}, prev.fx);
+  if (update && isObj(update.fx)) store.fx = { rate: update.fx.rate, date: update.fx.date, no: update.fx.no || '', appliedAt: String(updatedAt) };
   if (prev && isObj(prev.changes)) Object.keys(prev.changes).forEach((id) => { store.changes[id] = Object.assign({}, prev.changes[id]); });
   if (prev && Array.isArray(prev.added)) store.added = prev.added.map(cleanModel);
   ((update && update.changes) || []).forEach((r) => {
@@ -340,6 +374,13 @@ function checkModel(m) {
   if (typeof m.source !== 'string' || !/^https:\/\//.test(m.source) || m.source.length > 300) throw new Error('store: bad source');
   if (typeof m.openrouter !== 'string' || (m.openrouter && !OR_ID_RE.test(m.openrouter))) throw new Error('store: bad openrouter id');
   return cleanModel(Object.assign({}, m, { note: typeof m.note === 'string' ? m.note.slice(0, 300) : NOTE_ADDED }));
+}
+function checkFx(f) {
+  if (!isObj(f) || !isFx(f.rate)) throw new Error('store: bad rate');
+  if (typeof f.date !== 'string' || !DATE_RE.test(f.date)) throw new Error('store: bad rate date');
+  if (typeof f.no !== 'string' || (f.no && !NBP_NO_RE.test(f.no))) throw new Error('store: bad rate table');
+  if (typeof f.appliedAt !== 'string' || !f.appliedAt || f.appliedAt.length > 40) throw new Error('store: bad rate stamp');
+  return { rate: f.rate, date: f.date, no: f.no, appliedAt: f.appliedAt };
 }
 // Throws on anything that is not a valid version-1 store.
 function parseStore(text) {
@@ -363,8 +404,12 @@ function parseStore(text) {
     if (!out.checkedAt) throw new Error('store: change without date');
     changes[id] = out;
   });
-  return { version: STORE_VERSION, updatedAt: s.updatedAt, changes, added: s.added.map(checkModel) };
+  const out = { version: STORE_VERSION, updatedAt: s.updatedAt, changes, added: s.added.map(checkModel) };
+  if (s.fx !== undefined) out.fx = checkFx(s.fx);
+  return out;
 }
+// A store can hold only the rate: the prices are then still the built-in ones.
+const storeHasPrices = (store) => Boolean(store) && (Object.keys(store.changes).length > 0 || store.added.length > 0);
 // Apply a store by id to any model list (built-in, imported CSV, sub-page MODELS). Unknown ids are ignored.
 function applyOverrides(models, store) {
   if (!store) return models.map((m) => Object.assign({}, m));
@@ -459,9 +504,10 @@ function newRowValue(m, column) {
 // ─── Exports ───
 globalThis.PriceSync = {
   lineOf, familyOf,
-  FEED_URL, STORE_KEY, STORE_VERSION, BIG_CHANGE, FIELDS, FAMILY_BY_PROVIDER, KNOWN_FAMILIES, CREATOR_TAG, CONCURRENCY, NOTE_UPDATED, NOTE_ADDED,
+  FEED_URL, NBP_URL, NBP_FILE, STORE_KEY, STORE_VERSION, BIG_CHANGE, FIELDS, FAMILY_BY_PROVIDER, KNOWN_FAMILIES, CREATOR_TAG, CONCURRENCY, NOTE_UPDATED, NOTE_ADDED,
   today, round6, parseOpenRouter, endpointsUrl, endpointsFile, creatorEndpoint, creatorMap, diffModels,
   creatorIds, newModelCandidates, fetchCreatorData, creatorUpdate, applyUpdate,
+  parseNbp, fxUpdate, storeHasPrices,
   overridesFrom, parseStore, applyOverrides, csvRecords, updateCsvText,
 };
 if (typeof module !== 'undefined') module.exports = globalThis.PriceSync;

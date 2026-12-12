@@ -126,6 +126,9 @@ MODELS.splice(0, MODELS.length, ...PriceSync.applyOverrides(MODELS, PriceUI.load
 
 // ─── State ───
 const state = SubUI.restore(LS_KEY, SCHEMAS, MODELS);
+// An NBP rate accepted in the "Ceny modeli" panel of another page replaces this page's rate once.
+const takenFx = PriceUI.takeFx('seats');
+if (takenFx !== null) { state.fx = takenFx; SubUI.persist(LS_KEY, state); }
 let fields = null;
 let results = null;
 
@@ -152,7 +155,7 @@ function usdText(usd) { return SubUI.fmtNum(usd, Number.isInteger(usd) ? 0 : Str
 function optionText(id) { return t({ sub: 'optSub', api: 'optApi', local: 'optLocal' }[id]); }
 function breakdown(id, s, r) {
   const chats = s.chatsPerDay * s.workDays / 12;
-  if (id === 'sub') return t('brkSub', { users: SubUI.fmtNum(s.users), usd: SubUI.fmtNum(r.plan.usd, 2), fx: SubUI.fmtNum(s.fx, 2) });
+  if (id === 'sub') return t('brkSub', { users: SubUI.fmtNum(s.users), usd: SubUI.fmtNum(r.plan.usd, 2), fx: SubUI.fmtRate(s.fx) });
   if (id === 'api') return t('brkApi', { users: SubUI.fmtNum(s.users), chats: SubUI.fmtNum(chats, 1), perChat: SubUI.money(r.api.perChat, 3), ui: SubUI.money(s.uiOps) });
   return t('brkLocal', {
     units: SubUI.fmtNum(r.local.units),
@@ -277,7 +280,7 @@ document.body.dataset.page = 'seats';
 SubUI.fillSelect(planSelect, SEAT_PLANS.map((p) => ({ value: p.id, label: p.name })).concat({ value: 'custom', label: t('planCustom') }));
 SubUI.fillSelect(modelSelect, MODELS.map((m) => ({ value: m.name, label: m.name })));
 SubUI.renderNav('seats', { onReset: reset });
-PriceUI.mountSubPage({ models: MODELS, builtin: BUILTIN_MODELS, modelSelect, state, defaultModel: SEAT_FIELDS.model.def, sync: () => fields.sync(), onChange });
+PriceUI.mountSubPage({ page: 'seats', models: MODELS, builtin: BUILTIN_MODELS, modelSelect, state, defaultModel: SEAT_FIELDS.model.def, sync: () => fields.sync(), onChange });
 renderPlan(compute(state));
 fields = SubUI.bindFields(settingsPanel, SCHEMAS, state, onChange, { isActive });
 render();

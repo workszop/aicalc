@@ -263,6 +263,37 @@ assert.deepEqual(PriceSync.diffModels(updated, creators, TODAY), [], 'after the 
 const notBig = PriceSync.applyUpdate(SubCore.MODELS, { changes: bigDiff.filter((r) => !r.flags.includes('big')) }, TODAY).find((m) => m.id === 'deepseek-v4-pro');
 assert.deepEqual([notBig.pin, notBig.ctx], [1.32, 1000000], 'a doubtful model keeps its built-in values when only non-big rows are accepted');
 
+// ─── exchange rate: parseNbp / fxUpdate / store ───
+// fixtures/nbp-usd.json is the real NBP answer of 2026-12-12 (table 241/A/NBP/2026 of 2026-12-11).
+const nbpJson = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/nbp-usd.json'), 'utf8'));
+const nbp = PriceSync.parseNbp(nbpJson);
+assert.deepEqual(nbp, { rate: 4.1325, date: '2026-12-11', no: '241/A/NBP/2026' });
+assert.equal(PriceSync.parseNbp({ code: 'USD', rates: [{ no: 'x', effectiveDate: '2026-12-10', mid: 4 }, { no: '<b>', effectiveDate: '2026-12-11', mid: 4.123449 }] }).rate, 4.1234, 'the last rate, rounded to 4 decimals');
+assert.equal(PriceSync.parseNbp({ code: 'USD', rates: [{ no: '<b>', effectiveDate: '2026-12-11', mid: 4 }] }).no, '', 'an odd table number is dropped, not shown');
+[
+  null, {}, { code: 'EUR', rates: nbpJson.rates }, { code: 'USD', rates: [] }, { code: 'USD', rates: [{ effectiveDate: '2026-12-11', mid: '4.13' }] },
+  { code: 'USD', rates: [{ effectiveDate: '2026-12-11', mid: 0 }] }, { code: 'USD', rates: [{ effectiveDate: '2026-12-11', mid: 1000 }] },
+  { code: 'USD', rates: [{ effectiveDate: '11.12.2026', mid: 4.13 }] }, { code: 'USD', rates: [{ effectiveDate: '2026-12-11', mid: NaN }] },
+].forEach((j) => assert.throws(() => PriceSync.parseNbp(j), /NBP/, `rejects ${JSON.stringify(j)}`));
+{
+  const u = PriceSync.fxUpdate(3.73, nbp);
+  assert.equal(u.old, 3.73); assert.equal(u.next, 4.1325);
+  assert.ok(Math.abs(u.pctChange - 10.7909) < 1e-3 && !u.same && !u.big, 'a 10.8% move is a normal change');
+  assert.ok(PriceSync.fxUpdate(4.1325, nbp).same, 'the same rate is not a change');
+  assert.ok(PriceSync.fxUpdate(3, nbp).big, 'a move above 30% is flagged');
+  const fxStore = PriceSync.overridesFrom(null, { fx: nbp }, '2026-12-12T10:00:00.000Z');
+  assert.deepEqual(fxStore.fx, { rate: 4.1325, date: '2026-12-11', no: '241/A/NBP/2026', appliedAt: '2026-12-12T10:00:00.000Z' });
+  assert.deepEqual(PriceSync.parseStore(JSON.stringify(fxStore)), fxStore, 'store with a rate: round trip');
+  assert.equal(PriceSync.storeHasPrices(fxStore), false, 'a rate-only store holds no prices');
+  assert.deepEqual(PriceSync.applyOverrides(SubCore.MODELS, fxStore), SubCore.MODELS.map((m) => Object.assign({}, m)), 'a rate-only store changes no model');
+  const later = PriceSync.overridesFrom(fxStore, { changes: [], added: [] }, '2026-12-13T10:00:00.000Z');
+  assert.deepEqual(later.fx, fxStore.fx, 'a later price-only update keeps the rate and its stamp');
+  assert.equal(PriceSync.overridesFrom(later, { fx: { rate: 4.2, date: '2026-12-14', no: '' } }, '2026-12-14T10:00:00.000Z').fx.appliedAt, '2026-12-14T10:00:00.000Z', 'a new rate gets a new stamp');
+  assert.ok(!('fx' in PriceSync.overridesFrom(null, { changes: [], added: [] })), 'no rate, no fx key');
+  [{ rate: 0 }, { rate: 4.13, date: 'x', no: '', appliedAt: 'a' }, { rate: 4.13, date: '2026-12-11', no: '<script>', appliedAt: 'a' }, { rate: 4.13, date: '2026-12-11', no: '', appliedAt: '' }, 'x', null]
+    .forEach((fx) => assert.throws(() => PriceSync.parseStore(JSON.stringify(Object.assign({}, fxStore, { fx }))), /store/, `rejects fx ${JSON.stringify(fx)}`));
+}
+
 // ─── browser store: overridesFrom / parseStore / applyOverrides ───
 const store = PriceSync.overridesFrom(null, { changes: accepted, added: [haiku55] }, '2026-11-06T08:00:00.000Z');
 assert.equal(store.version, 1);

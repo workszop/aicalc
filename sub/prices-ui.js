@@ -1,6 +1,7 @@
 // "Ceny modeli" panel shared by index.html, seats.html and agent.html. Classic script: load after sub/prices.js.
 // Exposes globalThis.PriceUI. Nothing touches the DOM at load time. Fetched names and ids are untrusted text:
 // the panel is built with createElement / textContent only.
+// One fetch reads the model prices (OpenRouter) and the USD/PLN rate (NBP); one "apply" writes both.
 (function () {
 // ─── Constants ───
 // Whole update (list + every creator endpoint); each request also has its own limit.
@@ -10,9 +11,14 @@ const STRINGS = {
   pl: {
     ppBtn: 'Ceny modeli', ppUpdateBtn: 'Aktualizuj z OpenRouter', ppTitle: 'Ceny modeli', ppClose: 'Zamknij',
     ppBuiltin: 'Ceny wbudowane, sprawdzone {date}', ppUpdated: 'Zaktualizowane z OpenRouter {date}',
-    ppIntro: 'Ceny pochodzą od twórcy modelu (np. DeepSeek, OpenAI, Anthropic), pobrane przez OpenRouter. Każdą zmianę zatwierdzasz sam. Ceny dla długiego kontekstu i poza szczytem nie są aktualizowane.',
-    ppFetch: 'Pobierz aktualne ceny', ppRestore: 'Przywróć ceny wbudowane',
-    ppLoading: 'Pobieram ceny z OpenRouter…', ppError: 'Nie udało się pobrać cen z OpenRouter. Spróbuj później.',
+    ppIntro: 'Ceny pochodzą od twórcy modelu (np. DeepSeek, OpenAI, Anthropic), pobrane przez OpenRouter. Kurs USD/PLN to kurs średni NBP (tabela A), pobierany razem z cenami. Każdą zmianę zatwierdzasz sam. Ceny dla długiego kontekstu i poza szczytem nie są aktualizowane.',
+    ppFetch: 'Pobierz aktualne ceny i kurs', ppRestore: 'Przywróć ceny wbudowane', ppRestoreFx: 'Przywróć ceny i kurs wbudowane',
+    ppLoading: 'Pobieram ceny z OpenRouter i kurs z NBP…', ppError: 'Nie udało się pobrać cen z OpenRouter. Spróbuj później.',
+    ppErrorAll: 'Nie udało się pobrać cen z OpenRouter ani kursu z NBP. Spróbuj później.',
+    ppFx: 'Kurs USD/PLN', ppFxSource: 'Kurs średni NBP z {date}{table}.', ppFxTable: ', tabela {no}',
+    ppFxSame: 'Kurs USD/PLN jest aktualny: {rate}.', ppFxFail: 'Nie udało się pobrać kursu z NBP. Kurs zostaje bez zmian: {rate}.',
+    ppFxMsg: 'Kurs NBP: {old} → {next}.', ppFxPick: 'Zastosuj kurs NBP {rate}', ppFxStatus: 'kurs NBP {rate} z {date}',
+    ppThRate: 'kurs', ppFlagBigFx: 'duża zmiana, sprawdź kurs w NBP',
     ppProgress: 'Pobieranie cen twórców: {done}/{total}',
     ppReady: 'Zmiany cen: {changes} · nowe modele: {new} · brak w OpenRouter: {missing} · brak ceny twórcy: {noCreator}.',
     ppChanges: 'Zmiany cen', ppNoChanges: 'Ceny są aktualne.', ppMissing: 'Brak w OpenRouter',
@@ -22,6 +28,7 @@ const STRINGS = {
     ppBigHint: 'Zmiany oznaczone jako duże nie są zaznaczone.',
     ppApply: 'Zastosuj zaznaczone', ppCancel: 'Anuluj',
     ppApplied: 'Zastosowano zaznaczone zmiany: {n}.', ppNothing: 'Nic nie zaznaczono.', ppRestored: 'Przywrócono ceny wbudowane.',
+    ppRestoredFx: 'Przywrócono ceny i kurs wbudowane.',
     ppStoreFail: 'Przeglądarka nie pozwala zapisać zmian, więc działają tylko do zamknięcia strony.',
     ppThPick: 'wybór', ppThModel: 'model', ppThField: 'pole', ppThOldNew: 'było → jest', ppThPct: 'zmiana', ppThFlags: 'uwagi',
     ppThIn: 'wejście USD/1M', ppThOut: 'wyjście USD/1M', ppThCtx: 'kontekst',
@@ -32,9 +39,14 @@ const STRINGS = {
   en: {
     ppBtn: 'Model prices', ppUpdateBtn: 'Update from OpenRouter', ppTitle: 'Model prices', ppClose: 'Close',
     ppBuiltin: 'Built-in prices, checked {date}', ppUpdated: 'Updated from OpenRouter {date}',
-    ppIntro: 'Prices come from the model\'s creator (e.g. DeepSeek, OpenAI, Anthropic), fetched through OpenRouter. You approve every change yourself. Long-context and off-peak prices are not updated.',
-    ppFetch: 'Fetch current prices', ppRestore: 'Restore built-in prices',
-    ppLoading: 'Fetching prices from OpenRouter…', ppError: 'Could not fetch prices from OpenRouter. Try again later.',
+    ppIntro: 'Prices come from the model\'s creator (e.g. DeepSeek, OpenAI, Anthropic), fetched through OpenRouter. The USD/PLN rate is the NBP average rate (table A), fetched together with the prices. You approve every change yourself. Long-context and off-peak prices are not updated.',
+    ppFetch: 'Fetch current prices and rate', ppRestore: 'Restore built-in prices', ppRestoreFx: 'Restore built-in prices and rate',
+    ppLoading: 'Fetching prices from OpenRouter and the rate from NBP…', ppError: 'Could not fetch prices from OpenRouter. Try again later.',
+    ppErrorAll: 'Could not fetch prices from OpenRouter or the rate from NBP. Try again later.',
+    ppFx: 'USD/PLN rate', ppFxSource: 'NBP average rate of {date}{table}.', ppFxTable: ', table {no}',
+    ppFxSame: 'The USD/PLN rate is up to date: {rate}.', ppFxFail: 'Could not fetch the rate from NBP. The rate stays as it is: {rate}.',
+    ppFxMsg: 'NBP rate: {old} → {next}.', ppFxPick: 'Apply the NBP rate {rate}', ppFxStatus: 'NBP rate {rate} of {date}',
+    ppThRate: 'rate', ppFlagBigFx: 'large change, check the rate at NBP',
     ppProgress: 'Fetching creator prices: {done}/{total}',
     ppReady: 'Price changes: {changes} · new models: {new} · missing from OpenRouter: {missing} · no creator price: {noCreator}.',
     ppChanges: 'Price changes', ppNoChanges: 'Prices are up to date.', ppMissing: 'Missing from OpenRouter',
@@ -44,6 +56,7 @@ const STRINGS = {
     ppBigHint: 'Changes flagged as large are not selected.',
     ppApply: 'Apply selected', ppCancel: 'Cancel',
     ppApplied: 'Selected changes applied: {n}.', ppNothing: 'Nothing is selected.', ppRestored: 'Built-in prices restored.',
+    ppRestoredFx: 'Built-in prices and rate restored.',
     ppStoreFail: 'The browser does not allow saving the changes, so they last only until the page is closed.',
     ppThPick: 'pick', ppThModel: 'model', ppThField: 'field', ppThOldNew: 'old → new', ppThPct: 'change', ppThFlags: 'notes',
     ppThIn: 'input USD/1M', ppThOut: 'output USD/1M', ppThCtx: 'context',
@@ -55,6 +68,8 @@ const STRINGS = {
 const FIELD_KEY = { pin: 'ppFieldPin', pout: 'ppFieldPout', ctx: 'ppFieldCtx', maxOutput: 'ppFieldMaxOutput' };
 const FLAG_KEY = { big: 'ppFlagBig', tiersKept: 'ppFlagTiers' };
 const SAFE_PATH_RE = /^[A-Za-z0-9_][A-Za-z0-9_\-./]*$/;
+// Per page: the appliedAt stamp of the stored rate this page has already taken over.
+const FX_SEEN_PREFIX = 'edulab-aicalc-fx-seen-';
 
 // ─── Helpers ───
 const PS = () => globalThis.PriceSync;
@@ -88,14 +103,31 @@ function feedUrl() {
 function endpointsUrl(id, feed) {
   return feed === PS().FEED_URL ? PS().endpointsUrl(id) : new URL('endpoints/' + PS().endpointsFile(id), feed).href;
 }
-// One request, aborted by its own timeout or by the whole update's signal.
+// The NBP rate: the NBP API, or nbp-usd.json next to the test feed.
+function nbpUrl(feed) {
+  return feed === PS().FEED_URL ? PS().NBP_URL : new URL(PS().NBP_FILE, feed).href;
+}
+function markFxSeen(page, stamp) { try { localStorage.setItem(FX_SEEN_PREFIX + page, stamp); } catch (_) {} }
+// The stored NBP rate, handed to a page once per apply: a rate accepted on one page reaches the others on their
+// next load, and a later manual edit of the field is not overwritten. null: nothing new for this page.
+function takeFx(page) {
+  const store = loadStore();
+  if (!store || !store.fx) return null;
+  try {
+    if (localStorage.getItem(FX_SEEN_PREFIX + page) === store.fx.appliedAt) return null;
+    localStorage.setItem(FX_SEEN_PREFIX + page, store.fx.appliedAt);
+  } catch (_) { return null; }
+  return store.fx.rate;
+}
+// One request, aborted by its own timeout or by the whole update's signal. no-store: a repeated fetch
+// must not be answered from the browser cache (OpenRouter sends max-age=120).
 async function fetchJson(url, budget) {
   const ctrl = new AbortController();
   const stop = () => ctrl.abort();
   const timer = setTimeout(stop, REQUEST_TIMEOUT_MS);
   if (budget.aborted) stop(); else budget.addEventListener('abort', stop);
   try {
-    const res = await fetch(url, { signal: ctrl.signal, headers: { accept: 'application/json' }, credentials: 'omit' });
+    const res = await fetch(url, { signal: ctrl.signal, headers: { accept: 'application/json' }, credentials: 'omit', cache: 'no-store' });
     if (!res.ok) throw new Error('HTTP ' + res.status);
     return await res.json();
   } finally { clearTimeout(timer); budget.removeEventListener('abort', stop); }
@@ -105,15 +137,22 @@ function oldestDate(models) {
 }
 
 // ─── Panel ───
-// opts: { trigger, t(key, vars), lang() -> 'pl'|'en', getModels(), onApply(nextModels), onRestore(), statusEl? }
+// opts: { trigger, t(key, vars), lang() -> 'pl'|'en', getModels(), onApply(nextModels), onRestore(), statusEl?,
+//         page, fx: { get() -> rate in use, set(rate), def } }   fx is optional: without it only prices are updated.
 function mount(opts) {
   const t = opts.t;
-  const view = { state: 'idle', rows: [], missing: [], noCreator: [], candidates: [], message: '' };
-  const clearView = () => { view.rows = []; view.missing = []; view.noCreator = []; view.candidates = []; };
-  const fmt = (v) => new Intl.NumberFormat(opts.lang() === 'pl' ? 'pl-PL' : 'en-GB', { maximumFractionDigits: 6 }).format(v);
+  // fx: null | { status: 'changed'|'same'|'failed', old, next, date, no, pctChange, big, checked }
+  const view = { state: 'idle', rows: [], missing: [], noCreator: [], candidates: [], fx: null, pricesFailed: false, message: '' };
+  const clearView = () => { view.rows = []; view.missing = []; view.noCreator = []; view.candidates = []; view.fx = null; view.pricesFailed = false; };
+  const numLocale = () => (opts.lang() === 'pl' ? 'pl-PL' : 'en-GB');
+  const fmt = (v) => new Intl.NumberFormat(numLocale(), { maximumFractionDigits: 6 }).format(v);
+  const fmtRate = (v) => new Intl.NumberFormat(numLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 4 }).format(v);
+  const fxChecked = () => Boolean(view.fx && view.fx.status === 'changed' && view.fx.checked);
+  // The stored NBP rate is "in use" only while the page's rate still equals it (the field stays editable).
+  const fxInUse = (store) => Boolean(opts.fx && store && store.fx && opts.fx.get() === store.fx.rate);
 
   // ─── DOM ───
-  const dialog = el('dialog', { id: 'pricePanel', class: 'price-panel', 'aria-labelledby': 'pricePanelTitle', 'data-state': 'idle', 'data-changes': '0', 'data-new': '0', 'data-missing': '0', 'data-no-creator': '0', 'data-progress': '' });
+  const dialog = el('dialog', { id: 'pricePanel', class: 'price-panel', 'aria-labelledby': 'pricePanelTitle', 'data-state': 'idle', 'data-changes': '0', 'data-new': '0', 'data-missing': '0', 'data-no-creator': '0', 'data-progress': '', 'data-fx': '', 'data-prices-failed': 'false' });
   const title = el('h2', { id: 'pricePanelTitle' });
   const closeBtn = el('button', { type: 'button', class: 'ghost-btn', id: 'priceClose' });
   const head = el('div', { class: 'pp-head' });
@@ -144,11 +183,15 @@ function mount(opts) {
   }
   function renderStatus() {
     const store = loadStore();
-    const text = store ? t('ppUpdated', { date: store.updatedAt.slice(0, 10) }) : t('ppBuiltin', { date: oldestDate(opts.getModels()) });
-    status.textContent = text;
+    const priced = PS().storeHasPrices(store);
+    const text = priced ? t('ppUpdated', { date: store.updatedAt.slice(0, 10) }) : t('ppBuiltin', { date: oldestDate(opts.getModels()) });
+    const withFx = fxInUse(store);
+    // The page's own status line (statusEl) is about prices only: the rate field can change while it is on screen.
+    status.textContent = withFx ? text + ' · ' + t('ppFxStatus', { rate: fmtRate(store.fx.rate), date: store.fx.date }) : text;
     if (opts.statusEl) opts.statusEl.textContent = text;
-    document.body.dataset.prices = store ? 'openrouter' : 'builtin';
+    document.body.dataset.prices = priced ? 'openrouter' : 'builtin';
     restoreBtn.disabled = !store;
+    restoreBtn.textContent = t(withFx ? 'ppRestoreFx' : 'ppRestore');
   }
   function th(text) { return el('th', { scope: 'col' }, text); }
   function table(headCells, rows) {
@@ -176,13 +219,31 @@ function mount(opts) {
     s.append(el('h3', { id: id + 'Title' }, heading));
     return s;
   }
+  function fxSection() {
+    const f = view.fx;
+    const s = section('priceFx', t('ppFx'));
+    if (f.status === 'failed') { s.append(el('p', { class: 'pp-err' }, t('ppFxFail', { rate: fmtRate(f.old) }))); return s; }
+    s.append(el('p', { class: 'hint' }, t('ppFxSource', { date: f.date, table: f.no ? t('ppFxTable', { no: f.no }) : '' })));
+    if (f.status === 'same') { s.append(el('p', { class: 'pp-ok' }, t('ppFxSame', { rate: fmtRate(f.next) }))); return s; }
+    const tr = el('tr', { 'data-fx-row': '', 'data-flags': f.big ? 'big' : '' });
+    const flags = el('td', { class: 'flags' });
+    if (f.big) flags.append(el('span', { class: 'pp-badge', 'data-flag': 'big' }, t('ppFlagBigFx')));
+    const pctText = f.pctChange === null ? '' : (f.pctChange > 0 ? '+' : '') + fmt(Math.round(f.pctChange * 10) / 10) + '%';
+    tr.append(checkCell({ 'data-fx': '' }, t('ppFxPick', { rate: fmtRate(f.next) }), f.checked),
+      el('th', { scope: 'row' }, 'USD/PLN'), el('td', { class: 'num' }, fmtRate(f.old) + ' → ' + fmtRate(f.next)), el('td', { class: 'num' }, pctText), flags);
+    s.append(table([t('ppThPick'), t('ppThRate'), t('ppThOldNew'), t('ppThPct'), t('ppThFlags')], [tr]));
+    return s;
+  }
   function renderResults() {
     results.replaceChildren();
-    Object.assign(dialog.dataset, { changes: String(view.rows.length), new: String(view.candidates.length), missing: String(view.missing.length), noCreator: String(view.noCreator.length) });
+    Object.assign(dialog.dataset, { changes: String(view.rows.length), new: String(view.candidates.length), missing: String(view.missing.length), noCreator: String(view.noCreator.length),
+      fx: view.fx ? view.fx.status : '', pricesFailed: String(view.pricesFailed) });
     foot.hidden = view.state !== 'ready';
     if (view.state !== 'ready') return;
+    if (view.fx) results.append(fxSection());
     const changes = section('priceChanges', t('ppChanges'));
-    if (!view.rows.length) changes.append(el('p', { class: 'pp-ok' }, t('ppNoChanges')));
+    if (view.pricesFailed) changes.append(el('p', { class: 'pp-err' }, t('ppError')));
+    else if (!view.rows.length) changes.append(el('p', { class: 'pp-ok' }, t('ppNoChanges')));
     else {
       if (view.rows.some((r) => r.flags.includes('big'))) changes.append(el('p', { class: 'hint' }, t('ppBigHint')));
       changes.append(table([t('ppThPick'), t('ppThModel'), t('ppThField'), t('ppThOldNew'), t('ppThPct'), t('ppThFlags')], view.rows.map((r, i) => {
@@ -231,24 +292,35 @@ function mount(opts) {
     syncApply();
   }
   function syncApply() {
-    applyBtn.disabled = !view.rows.some((r) => r.checked) && !view.candidates.some((c) => c.checked && c.canAdd);
+    applyBtn.disabled = !view.rows.some((r) => r.checked) && !view.candidates.some((c) => c.checked && c.canAdd) && !fxChecked();
   }
   function refresh() {
     title.textContent = t('ppTitle');
     closeBtn.textContent = t('ppClose');
     intro.textContent = t('ppIntro');
     fetchBtn.textContent = t('ppFetch');
-    restoreBtn.textContent = t('ppRestore');
     applyBtn.textContent = t('ppApply');
     cancelBtn.textContent = t('ppCancel');
     progress.setAttribute('aria-label', t('ppLoading'));
-    if (view.message) msg.textContent = t(view.message.key, view.message.vars);
+    if (view.message) msg.textContent = messageText();
     renderStatus();
     renderResults();
   }
-  function say(key, vars) {
-    view.message = { key, vars };
-    msg.textContent = t(key, vars);
+  // A message is one sentence, or two when the rate has its own news (extra: { key, vars }). vars may be a
+  // function, so numbers are formatted again after a language change.
+  function messageText() {
+    return [view.message].concat(view.message.extra || []).map((p) => t(p.key, typeof p.vars === 'function' ? p.vars() : p.vars)).join(' ');
+  }
+  function say(key, vars, extra) {
+    view.message = { key, vars, extra };
+    msg.textContent = messageText();
+  }
+  function fxMessage() {
+    const f = view.fx;
+    if (!f) return null;
+    if (f.status === 'failed') return { key: 'ppFxFail', vars: () => ({ rate: fmtRate(f.old) }) };
+    if (f.status === 'same') return { key: 'ppFxSame', vars: () => ({ rate: fmtRate(f.next) }) };
+    return { key: 'ppFxMsg', vars: () => ({ old: fmtRate(f.old), next: fmtRate(f.next) }) };
   }
   // Progress counter: visible text only. aria-busy keeps screen readers from reading every step;
   // they hear the start and the result.
@@ -278,20 +350,38 @@ function mount(opts) {
       progress.value = done;
       sayProgress('ppProgress', { done, total });
     };
-    try {
+    // Prices and the rate are independent: one source failing does not throw away the other's answer.
+    const prices = async () => {
       const models = opts.getModels();
-      const update = PS().creatorUpdate(models, await PS().fetchCreatorData(models, io, { onProgress }));
-      view.rows = update.rows.map((r) => Object.assign(r, { checked: !r.flags.includes('big') }));
-      view.missing = update.missing;
-      view.noCreator = update.noCreator;
-      view.candidates = update.candidates.map((c) => Object.assign(c, { checked: false }));
+      return PS().creatorUpdate(models, await PS().fetchCreatorData(models, io, { onProgress }));
+    };
+    const rate = async () => {
+      if (!opts.fx) return null;
+      return PS().fxUpdate(opts.fx.get(), PS().parseNbp(await fetchJson(nbpUrl(feed), budget.signal)));
+    };
+    try {
+      const [priceRes, rateRes] = await Promise.allSettled([prices(), rate()]);
+      if (priceRes.status === 'fulfilled') {
+        const update = priceRes.value;
+        view.rows = update.rows.map((r) => Object.assign(r, { checked: !r.flags.includes('big') }));
+        view.missing = update.missing;
+        view.noCreator = update.noCreator;
+        view.candidates = update.candidates.map((c) => Object.assign(c, { checked: false }));
+      } else view.pricesFailed = true;
+      if (opts.fx) {
+        const f = rateRes.status === 'fulfilled' ? rateRes.value : null;
+        view.fx = f ? Object.assign(f, { status: f.same ? 'same' : 'changed', checked: !f.same && !f.big }) : { status: 'failed', old: opts.fx.get() };
+      }
+      const rateOk = Boolean(view.fx && view.fx.status !== 'failed');
       msg.removeAttribute('aria-busy');
-      setState('ready');
-      say('ppReady', { changes: view.rows.length, new: view.candidates.length, missing: view.missing.length, noCreator: view.noCreator.length });
-    } catch (_) {
-      msg.removeAttribute('aria-busy');
-      setState('error');
-      say('ppError');
+      if (view.pricesFailed && !rateOk) {
+        setState('error');
+        say(opts.fx ? 'ppErrorAll' : 'ppError');
+      } else {
+        setState('ready');
+        if (view.pricesFailed) say('ppError', undefined, fxMessage());
+        else say('ppReady', { changes: view.rows.length, new: view.candidates.length, missing: view.missing.length, noCreator: view.noCreator.length }, fxMessage());
+      }
     } finally {
       clearTimeout(timer);
       fetchBtn.disabled = false;
@@ -302,26 +392,37 @@ function mount(opts) {
   function apply() {
     const changes = view.rows.filter((r) => r.checked);
     const added = view.candidates.filter((c) => c.checked && c.canAdd);
-    if (!changes.length && !added.length) { say('ppNothing'); return; }
-    const saved = saveStore(PS().overridesFrom(loadStore(), { changes, added }));
-    opts.onApply(PS().applyUpdate(opts.getModels(), { changes, added }));
+    const fx = fxChecked() ? view.fx : null;
+    if (!changes.length && !added.length && !fx) { say('ppNothing'); return; }
+    const store = PS().overridesFrom(loadStore(), { changes, added, fx: fx && { rate: fx.next, date: fx.date, no: fx.no } });
+    const saved = saveStore(store);
+    if (changes.length || added.length) opts.onApply(PS().applyUpdate(opts.getModels(), { changes, added }));
+    if (fx) {
+      // This page takes the rate now, so its next load must not take it again over a manual edit.
+      if (saved && opts.page) markFxSeen(opts.page, store.fx.appliedAt);
+      opts.fx.set(fx.next);
+    }
     clearView();
     setState('applied');
     renderStatus();
     renderResults();
-    say(saved ? 'ppApplied' : 'ppStoreFail', { n: changes.length + added.length });
-    if (saved) document.body.dataset.prices = 'openrouter';
+    say(saved ? 'ppApplied' : 'ppStoreFail', { n: changes.length + added.length + (fx ? 1 : 0) });
   }
+  // Undoes what the panel did: the stored prices, and the rate while the page still uses the stored one.
   function restore() {
+    const withFx = fxInUse(loadStore());
     clearStore();
     opts.onRestore();
+    if (withFx) opts.fx.set(opts.fx.def);
     clearView();
     setState('idle');
     renderStatus();
     renderResults();
-    say('ppRestored');
+    say(withFx ? 'ppRestoredFx' : 'ppRestored');
   }
   function open() {
+    // The rate field may have changed since the last render.
+    renderStatus();
     if (!dialog.open) dialog.showModal();
     fetchBtn.focus();
   }
@@ -346,6 +447,7 @@ function mount(opts) {
     if (!box) return;
     if (box.dataset.change !== undefined) view.rows[Number(box.dataset.change)].checked = box.checked;
     if (box.dataset.candidate !== undefined) { const c = view.candidates[Number(box.dataset.candidate)]; c.checked = c.canAdd && box.checked; box.checked = c.checked; }
+    if (box.dataset.fx !== undefined && view.fx) view.fx.checked = box.checked;
     syncApply();
   });
   // Page shortcuts (L, 1-3, Alt+R) must not fire behind the modal; Esc closes it natively.
@@ -358,7 +460,7 @@ function mount(opts) {
 }
 
 // Sub pages: a header button next to Resetuj; the page's SubCore.MODELS array is swapped in place,
-// so every module that destructured MODELS sees the new list.
+// so every module that destructured MODELS sees the new list. o.page names the page for takeFx.
 function mountSubPage(o) {
   const UI = globalThis.SubUI;
   const trigger = el('button', { type: 'button', class: 'ghost-btn', id: 'pricesBtn', 'data-t': 'ppBtn' }, UI.t('ppBtn'));
@@ -373,11 +475,13 @@ function mountSubPage(o) {
   const ui = mount({
     trigger, t: UI.t, lang: UI.getLang, getModels: () => o.models,
     onApply: swap, onRestore: () => swap(o.builtin.map((m) => Object.assign({}, m))),
+    page: o.page,
+    fx: { get: () => o.state.fx, def: globalThis.SubCore.SHARED_FIELDS.fx.def, set: (v) => { o.state.fx = v; o.sync(); o.onChange(); } },
   });
   UI.onLangChange(ui.refresh);
   return ui;
 }
 
 // ─── Exports ───
-globalThis.PriceUI = { STRINGS, TIMEOUT_MS, REQUEST_TIMEOUT_MS, loadStore, saveStore, clearStore, feedUrl, mount, mountSubPage };
+globalThis.PriceUI = { STRINGS, TIMEOUT_MS, REQUEST_TIMEOUT_MS, FX_SEEN_PREFIX, loadStore, saveStore, clearStore, feedUrl, nbpUrl, takeFx, mount, mountSubPage };
 })();

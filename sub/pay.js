@@ -117,14 +117,18 @@ SubUI.addStrings({
 });
 
 // ─── State ───
-const fx = SHARED_FIELDS.fx.def;
-// Prices updated from OpenRouter on another page (panel "Ceny modeli") apply here too; a bad store is ignored.
+let fx = SHARED_FIELDS.fx.def;
+// Prices and the NBP rate accepted on another page (panel "Ceny modeli") apply here too; a bad store is ignored.
 (function applyStoredPrices() {
   if (!globalThis.PriceSync) return;
   let text = null;
   try { text = localStorage.getItem(PriceSync.STORE_KEY); } catch (_) { return; }
   if (text === null) return;
-  try { MODELS.splice(0, MODELS.length, ...PriceSync.applyOverrides(MODELS, PriceSync.parseStore(text))); } catch (_) { /* keep built-in prices */ }
+  try {
+    const store = PriceSync.parseStore(text);
+    MODELS.splice(0, MODELS.length, ...PriceSync.applyOverrides(MODELS, store));
+    if (store.fx) fx = store.fx.rate;
+  } catch (_) { /* keep built-in prices and rate */ }
 })();
 
 // ─── DOM refs ───
@@ -152,7 +156,7 @@ function renderPrices() {
   const minUsd = f.plans[0].usd;
   const app = priceNodes.app;
   app.replaceChildren(
-    SubUI.el('span', {}, t('priceApp', { plans: f.plans.map((p) => `${p.name} ${usd(p.usd)} USD`).join(', '), pln: SubUI.money(minUsd * fx), fx: SubUI.fmtNum(fx, 2) })),
+    SubUI.el('span', {}, t('priceApp', { plans: f.plans.map((p) => `${p.name} ${usd(p.usd)} USD`).join(', '), pln: SubUI.money(minUsd * fx), fx: SubUI.fmtRate(fx) })),
     ...f.plans.filter((p) => p.noteKey).map((p) => SubUI.el('span', { class: 'pay-sub' }, t('priceAppNote', { plan: p.name, note: t(p.noteKey) }))));
   Object.assign(app.dataset, { minUsd: SubUI.dataNum(minUsd), maxUsd: SubUI.dataNum(f.plans[f.plans.length - 1].usd) });
   const api = priceNodes.api;

@@ -957,7 +957,8 @@ window.addEventListener('load', async () => {
     expect(panel().dataset.state === 'ready' && panel().dataset.changes === '5' && panel().dataset.new === '2' && panel().dataset.noCreator === '0' && panel().dataset.progress === '17/17', `ready ${panel().dataset.state} ${panel().dataset.changes}/${panel().dataset.new}/${panel().dataset.noCreator} ${panel().dataset.progress}`);
     expect(!$('#priceChanges [data-flag="big"]'), 'nothing is flagged big on real creator data');
     expect(!$('#priceNew tr[data-openrouter="google/gemini-3.8-flash"]'), 'Gemini 3.8 Flash is built in, not a candidate');
-    document.querySelectorAll('#priceChanges input:checked').forEach((b) => { b.checked = false; b.dispatchEvent(new Event('change', { bubbles: true })); });
+    // prices only: the rate has its own flow
+    document.querySelectorAll('#priceResults input:checked').forEach((b) => { b.checked = false; b.dispatchEvent(new Event('change', { bubbles: true })); });
     const box = $('#priceChanges tr[data-model-id="claude-haiku-4-5-20251001"][data-field="pout"] input');
     box.checked = true; box.dispatchEvent(new Event('change', { bubbles: true }));
     click('#priceApply');
@@ -992,8 +993,81 @@ window.addEventListener('load', async () => {
     click('#priceUpdate');
     click('#priceFetch');
     await until(() => panel().dataset.state !== 'loading', 'fetch');
-    expect(panel().dataset.state === 'error' && $('#priceMsg').textContent === 'Nie udało się pobrać cen z OpenRouter. Spróbuj później.', `error state ${panel().dataset.state}: ${$('#priceMsg').textContent}`);
+    expect(panel().dataset.state === 'error' && $('#priceMsg').textContent === 'Nie udało się pobrać cen z OpenRouter ani kursu z NBP. Spróbuj później.', `error state ${panel().dataset.state}: ${$('#priceMsg').textContent}`);
     expect(api() === '6839.25' && localStorage.getItem(STORE) === null, 'error path changed something');
+    finish({ ok: true, assertions, viewport: viewport() });
+  } catch (error) {
+    finish({ ok: false, error: String(error && error.message || error), assertions });
+  }
+});
+</script>
+"""
+# The USD/PLN rate is fixtures/nbp-usd.json next to the feed: the real NBP answer of 2026-12-12 (4.1325).
+PRICES_FX_FLOW = r"""
+<script>
+window.addEventListener('load', async () => {
+""" + PRICES_PRELUDE + r"""
+  try {
+    const before = api();
+    const fxRow = () => JSON.stringify(buildAssumptions()).match(/Kurs USD\/PLN[^\]]*/)[0];
+    expect($('#fx').value === '3.73' && /sprawdzone 14\.09\.2026/.test(fxRow()), `built-in rate ${$('#fx').value}`);
+    click('#priceUpdate');
+    click('#priceFetch');
+    await until(() => panel().dataset.state !== 'loading', 'fetch');
+    expect(panel().dataset.state === 'ready' && panel().dataset.fx === 'changed', `ready ${panel().dataset.state} fx ${panel().dataset.fx}`);
+    const row = $('#priceFx tr[data-fx-row]');
+    expect(row && row.querySelector('input').checked && /3,73 → 4,1325/.test(row.textContent), `rate row ${row && row.textContent}`);
+    // the rate alone
+    document.querySelectorAll('#priceChanges input:checked').forEach((b) => { b.checked = false; b.dispatchEvent(new Event('change', { bubbles: true })); });
+    click('#priceApply');
+    expect(panel().dataset.state === 'applied' && state.fx === 4.1325 && $('#fx').value === '4.1325', `applied ${panel().dataset.state}, rate ${state.fx} / ${$('#fx').value}`);
+    const want = computeResults(Object.assign({}, state, { fx: 4.1325 }), state.models).api.monthly.toFixed(2);
+    expect(api() === want && api() !== before, `api with the NBP rate ${api()}, expected ${want} (before ${before})`);
+    expect(JSON.parse(localStorage.getItem('edulab-aicalc-scenario-v3')).values.fx === 4.1325, 'scenario saved without the rate');
+    expect(localStorage.getItem('edulab-aicalc-fx-seen-index') === JSON.parse(localStorage.getItem(STORE)).fx.appliedAt, 'this page did not mark the rate as taken');
+    expect(document.body.dataset.prices === 'builtin' && $('#priceStatusLine').textContent === 'Ceny wbudowane, sprawdzone 2026-09-13', `page status line ${$('#priceStatusLine').textContent}`);
+    expect($('#priceStatus').textContent === 'Ceny wbudowane, sprawdzone 2026-09-13 · kurs NBP 4,1325 z 2026-12-11', `panel status ${$('#priceStatus').textContent}`);
+    expect(/4,1325/.test(fxRow()) && /Kurs średni NBP z 2026-12-11 \(tabela 241\/A\/NBP\/2026\)/.test(fxRow()) && /nbpLive/.test(fxRow()), `assumptions row ${fxRow()}`);
+    expect(/4,1325/.test($('[data-meta="advancedPanel"]').textContent), `advanced summary ${$('[data-meta="advancedPanel"]').textContent}`);
+    // restore takes the rate back while the field still holds it
+    expect($('#priceRestore').textContent === 'Przywróć ceny i kurs wbudowane', 'restore label with the rate in use');
+    click('#priceRestore');
+    expect(state.fx === 3.73 && $('#fx').value === '3.73' && api() === before && localStorage.getItem(STORE) === null, `restore: rate ${state.fx}, api ${api()}`);
+    // a rate edited by hand after the apply is the user's: restore leaves it
+    click('#priceFetch');
+    await until(() => panel().dataset.state !== 'loading', 'second fetch');
+    document.querySelectorAll('#priceChanges input:checked').forEach((b) => { b.checked = false; b.dispatchEvent(new Event('change', { bubbles: true })); });
+    click('#priceApply');
+    click('#priceClose');
+    const fx = $('#fx');
+    fx.value = '4'; fx.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(state.fx === 4 && /sprawdzone 14\.09\.2026/.test(fxRow()), 'a manual rate is still described as the NBP one');
+    click('#priceUpdate');
+    expect($('#priceRestore').textContent === 'Przywróć ceny wbudowane' && $('#priceStatus').textContent === 'Ceny wbudowane, sprawdzone 2026-09-13', `after a manual edit: ${$('#priceStatus').textContent}`);
+    click('#priceRestore');
+    expect(state.fx === 4 && $('#priceMsg').textContent === 'Przywrócono ceny wbudowane.', `restore changed a manual rate: ${state.fx}`);
+    finish({ ok: true, assertions, viewport: viewport() });
+  } catch (error) {
+    finish({ ok: false, error: String(error && error.message || error), assertions });
+  }
+});
+</script>
+"""
+# A rate accepted on another page is taken once on load, before the first render.
+PRICES_FX_STORE = {"version": 1, "updatedAt": "2026-12-12T09:00:00.000Z", "changes": {}, "added": [],
+                   "fx": {"rate": 4.1325, "date": "2026-12-11", "no": "241/A/NBP/2026", "appliedAt": "2026-12-12T09:00:00.000Z"}}
+PRICES_FX_PLANT_HEAD = "<script>try { localStorage.setItem('edulab-aicalc-prices-v1', " + json.dumps(json.dumps(PRICES_FX_STORE)) + "); } catch (e) {}</script>"
+PRICES_FX_STORED_FLOW = r"""
+<script>
+window.addEventListener('load', async () => {
+""" + PRICES_PRELUDE + r"""
+  try {
+    expect(state.fx === 4.1325 && $('#fx').value === '4.1325', `rate on load ${state.fx} / ${$('#fx').value}`);
+    const want = computeResults(Object.assign({}, state), state.models).api.monthly.toFixed(2);
+    expect(api() === want && api() !== '6839.25', `api ${api()}, expected ${want}`);
+    expect(localStorage.getItem('edulab-aicalc-fx-seen-index') === '2026-12-12T09:00:00.000Z', 'the rate was not marked as taken');
+    expect(JSON.parse(localStorage.getItem('edulab-aicalc-scenario-v3')).values.fx === 4.1325, 'the taken rate was not saved with the scenario');
+    expect(document.body.dataset.prices === 'builtin', 'a rate-only store is reported as updated prices');
     finish({ ok: true, assertions, viewport: viewport() });
   } catch (error) {
     finish({ ok: false, error: String(error && error.message || error), assertions });
@@ -1089,7 +1163,9 @@ def run_prices_smoke(browser: str, index: Path) -> list[str]:
     lines: list[str] = []
     cases = [
         ("prices", PRICES_FLOW, "", PRICES_QUERY),
-        ("prices-error", PRICES_ERROR_FLOW, "", "?pricesUrl=fixtures/missing.json"),
+        ("prices-error", PRICES_ERROR_FLOW, "", "?pricesUrl=fixtures/none/missing.json"),
+        ("rate", PRICES_FX_FLOW, "", PRICES_QUERY),
+        ("rate-stored", PRICES_FX_STORED_FLOW, PRICES_FX_PLANT_HEAD, ""),
         ("prices-stored", PRICES_STORED_FLOW, PRICES_PLANT_HEAD, ""),
     ]
     for tag, script, head, query in cases:

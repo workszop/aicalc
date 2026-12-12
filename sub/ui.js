@@ -62,6 +62,8 @@ function t(key, vars) {
 const getLang = () => lang;
 const locale = () => (lang === 'pl' ? 'pl-PL' : 'en-GB');
 function fmtNum(v, d = 0) { return new Intl.NumberFormat(locale(), { minimumFractionDigits: d, maximumFractionDigits: d, useGrouping: 'always' }).format(v); }
+// An exchange rate: two decimals, up to four when it has them (NBP publishes four).
+function fmtRate(v) { return new Intl.NumberFormat(locale(), { minimumFractionDigits: 2, maximumFractionDigits: 4 }).format(v); }
 function money(v, digits) { return fmtNum(v, digits ?? (Math.abs(v) < 10 ? 2 : 0)) + ' ' + CURRENCY; }
 function moneyShort(v) {
   const a = Math.abs(v);
@@ -331,7 +333,7 @@ function runChecks(checks) {
 // ─── Exports ───
 globalThis.SubUI = {
   T, LS_LANG, NAV_PAGES, t, addStrings, getLang, setLang, onLangChange, onReset, applyI18n,
-  money, moneyShort, fmtNum, plural, dataNum, el, svgEl, announce, isVerify,
+  money, moneyShort, fmtNum, fmtRate, plural, dataNum, el, svgEl, announce, isVerify,
   bindFields, fillSelect, persist, restore,
   renderNav, setDrawer, runChecks,
 };

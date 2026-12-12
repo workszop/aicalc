@@ -62,7 +62,8 @@ jeszcze niedostępne):
 - <https://workszop.github.io/aicalc/jak-placimy.html>
 
 Wspólne założenia: kwoty są szacunkami, w PLN netto (bez VAT); kurs `fx` =
-3,73 PLN/USD, `workDays` = 250 dni w roku,
+3,73 PLN/USD (wartość wbudowana; panel „Ceny modeli” pobiera aktualny kurs
+średni NBP), `workDays` = 250 dni w roku,
 `users` = 20. Żadna strona nie wycenia czasu pracy ludzi: nie ma stawki
 godzinowej ani porównania z pracą ręczną. Ceny modeli i współczynniki tokenów
 pochodzą z tej samej migawki co `index.html` (pilnuje tego
@@ -380,9 +381,10 @@ ceny, `openai/fast` podwójna, `google-ai-studio/flex`, `/priority`,
 
 Przycisk **Ceny modeli** w nagłówku `index.html`, `seats.html` i `agent.html`
 (a w `index.html` także **Aktualizuj z OpenRouter** w sekcji „Cennik modeli”)
-otwiera panel. „Pobierz aktualne ceny” pobiera listę, a potem endpointy zmapowanych
+otwiera panel. „Pobierz aktualne ceny i kurs” pobiera listę, a potem endpointy zmapowanych
 modeli i kandydatów (najwyżej 4 zapytania naraz, każde z limitem 10 s, całość
-z limitem 15 s; status pokazuje licznik „Pobieranie cen twórców: 7/25”). Panel pokazuje zmiany
+z limitem 15 s; status pokazuje licznik „Pobieranie cen twórców: 7/25”),
+a równolegle kurs USD/PLN z NBP (niżej). Panel pokazuje zmiany
 z polami wyboru (duże zmiany i nowe modele są odznaczone), a „Zastosuj
 zaznaczone” przelicza stronę. Zatwierdzone zmiany są zapisane tylko w tej
 przeglądarce (`localStorage`, klucz `edulab-aicalc-prices-v1`) i działają na
@@ -390,7 +392,23 @@ wszystkich trzech stronach, także na zaimportowanym cenniku CSV i w zapisanym
 scenariuszu. **Przywróć ceny wbudowane** usuwa ten zapis; w `index.html` wczytuje
 też cennik wbudowany. Uszkodzony lub starszy zapis jest pomijany i usuwany.
 Pobieranie wymaga sieci; bez niej panel pokazuje „Nie udało się pobrać cen
-z OpenRouter. Spróbuj później.” i niczego nie zmienia.
+z OpenRouter ani kursu z NBP. Spróbuj później.” i niczego nie zmienia.
+
+**Kurs USD/PLN.** To samo kliknięcie pobiera kurs średni dolara z NBP (tabela A,
+`https://api.nbp.pl/api/exchangerates/rates/a/usd/?format=json`, bez klucza;
+NBP publikuje tabelę w dni robocze, więc w weekend kurs jest piątkowy). Sekcja
+„Kurs USD/PLN” pokazuje „było → jest”, datę i numer tabeli; kurs jest zaznaczony,
+chyba że różni się o ponad 30%. „Zastosuj zaznaczone” wpisuje go w pole kursu
+tej strony razem z cenami. Zatwierdzony kurs trafia też na pozostałe strony:
+`index.html`, `seats.html` i `agent.html` przejmują go raz, przy najbliższym
+otwarciu (klucz `edulab-aicalc-fx-seen-<strona>`), a „Jak płacimy” używa go
+zawsze. Pole kursu zostaje edytowalne: wartość wpisana ręcznie po zastosowaniu
+nie jest nadpisywana, a przycisk przywracania („Przywróć ceny i kurs wbudowane”)
+cofa kurs do wbudowanego tylko wtedy, gdy pole wciąż zawiera kurs z NBP.
+Oba źródła są niezależne: gdy nie odpowie OpenRouter, można zastosować sam kurs;
+gdy nie odpowie NBP, panel aktualizuje ceny i pisze „Nie udało się pobrać kursu
+z NBP. Kurs zostaje bez zmian”. Kurs ma do czterech miejsc po przecinku, tak jak
+w tabeli NBP.
 
 Gdy nie uda się pobrać samej listy, panel pokazuje ten sam komunikat; nieudane
 zapytanie o endpointy jednego modelu przenosi tylko ten model do „Brak ceny
@@ -398,10 +416,16 @@ twórcy w OpenRouter”.
 
 Kontrakt DOM: `#pricePanel[data-state="idle|loading|ready|error|applied"]`
 z `data-changes`, `data-new`, `data-missing`, `data-no-creator`,
-`data-progress` („gotowe/wszystkie”), wiersze kandydatów z `data-can-add`
+`data-progress` („gotowe/wszystkie”), `data-fx="changed|same|failed"`
+(kurs po pobraniu), `data-prices-failed="true|false"`, wiersze kandydatów
+z `data-can-add`, wiersz kursu `#priceFx tr[data-fx-row]`
 oraz `body[data-prices="builtin|openrouter"]`. Testy podają własną listę
 parametrem `?pricesUrl=` (tylko względna ścieżka z tego samego źródła);
-endpointy są wtedy czytane z `<katalog listy>/endpoints/<id z / jako __>.json`.
+endpointy są wtedy czytane z `<katalog listy>/endpoints/<id z / jako __>.json`,
+a kurs z `<katalog listy>/nbp-usd.json`.
+
+Skrypt i cotygodniowy PR (niżej) aktualizują tylko ceny modeli; wbudowany kurs
+3,73 zmienia się ręcznie, bo zależą od niego oczekiwane wartości w testach.
 
 ### Skrypt i cotygodniowy PR
 
@@ -606,7 +630,8 @@ page. Model prices can be refreshed from the public OpenRouter model list
 (no API key): in the browser through the "Ceny modeli" / "Aktualizuj z
 OpenRouter" panel, where every change is shown old → new and must be approved
 (stored per browser under `edulab-aicalc-prices-v1`, removable with "Przywróć
-ceny wbudowane"), or in the repo with `node scripts/update-prices.mjs [--write]`
+ceny wbudowane"; the same fetch reads the USD/PLN average rate from the NBP
+API, table A, and applying it sets the rate field on every page), or in the repo with `node scripts/update-prices.mjs [--write]`
 and a weekly workflow that opens a PR (enable "Allow GitHub Actions to create
 and approve pull requests"). OpenRouter may list a third-party host's price,
 so changes above 30% (price, context or max output) are flagged and not applied by default, and a big price change flags every change of that model; long-context and

@@ -19,6 +19,8 @@ dialog.price-panel::backdrop { background: var(--dialog-backdrop); }
 .price-panel[data-state="error"] .pp-msg { color: var(--ink); font-weight: 600; padding: var(--sp-2) var(--sp-3);
   border: 1.5px solid var(--red); border-radius: var(--r-sm); }
 .price-panel .pp-ok { margin: 0; padding: var(--sp-2) var(--sp-3); border: 1.5px solid var(--green); border-radius: var(--r-sm); color: var(--ink); }
+.price-panel .pp-err { margin: 0; padding: var(--sp-2) var(--sp-3); border: 1.5px solid var(--red); border-radius: var(--r-sm); color: var(--ink); font-weight: 600; }
+.price-panel #priceFx > .hint { margin: 0 0 var(--sp-2); }
 .price-panel progress { width: 120px; accent-color: var(--yellow); }
 .price-panel progress[hidden] { display: none; }
 .pp-btn { font-family: var(--font-display); font-weight: 600; font-size: var(--body-sm); background: var(--yellow); color: var(--yellow-ink);

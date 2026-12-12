@@ -982,6 +982,7 @@ const SOURCES = {
   anthropic: 'https://platform.claude.com/docs/en/about-claude/pricing',
   deepseek: 'https://api-docs.deepseek.com/quick_start/pricing/',
   nbp: 'https://rss.nbp.pl/kursy/TabRss.aspx?n=2026%2Fa%2F26a177',
+  nbpLive: 'https://nbp.pl/statystyka-i-sprawozdawczosc/kursy/tabela-a/',
   h100: 'https://getdeploying.com/gpus/nvidia-h100',
   pro6000: 'https://www.tomshardware.com/pc-components/gpus/nvidia-doubles-rtx-pro-6000-blackwells-msrp-to-a-staggering-usd16-000-96gb-card-started-pre-orders-below-usd8-000-last-year',
   bench: 'https://www.databasemart.com/blog/vllm-gpu-benchmark-pro6000',
@@ -1214,6 +1215,8 @@ function t(key, vars) {
 const P = (pl, en) => state.lang === 'pl' ? pl : en;
 const locale = () => state.lang === 'pl' ? 'pl-PL' : 'en-GB';
 function fmtNum(v, d = 0) { return new Intl.NumberFormat(locale(), { minimumFractionDigits: d, maximumFractionDigits: d, useGrouping: 'always' }).format(v); }
+// An exchange rate: two decimals, up to four when it has them (NBP publishes four).
+function fmtRate(v) { return new Intl.NumberFormat(locale(), { minimumFractionDigits: 2, maximumFractionDigits: 4 }).format(v); }
 function money(v, digits) { return fmtNum(v, digits ?? (Math.abs(v) < 10 ? 2 : 0)) + ' ' + CURRENCY; }
 function moneyShort(v) {
   const a = Math.abs(v);
@@ -1838,7 +1841,7 @@ function renderSectionMeta() {
     smallSettings: `${s.smallGpu} · ${money(s.smallCapex, 0)}`,
     ownSettings: `${s.ownGpu} · ${money(s.ownCapex, 0)}`,
     softwareSettings: s.softwareOn ? `SaaS ${money(s.softApi, 0)}${P('/mies.', '/mo')} · ${P('licencja', 'licence')} ${money(s.softLicense, 0)}` : t('metaOff'),
-    advancedPanel: `${t('fx')} ${fmtNum(s.fx, 2)} · ${t('peak')} ×${fmtNum(s.peak, 1)} · ${fmtNum(s.maxUtilization)}%`,
+    advancedPanel: `${t('fx')} ${fmtRate(s.fx)} · ${t('peak')} ×${fmtNum(s.peak, 1)} · ${fmtNum(s.maxUtilization)}%`,
   };
   for (const [id, text] of Object.entries(metas)) { const n = document.querySelector(`[data-meta="${id}"]`); if (n) n.textContent = text; }
 }
@@ -2116,6 +2119,10 @@ function buildAssumptions() {
   const now = (v) => P('obecnie: ', 'currently: ') + v;
   const b = reqTokens(BASE_FAMILY, s, false);
   const fx = Number(s.fx) > 0 ? Number(s.fx) : 1;
+  // The NBP rate accepted in the "Ceny modeli" panel, while the field still holds it.
+  const priceStore = typeof PriceUI !== 'undefined' ? PriceUI.loadStore() : null;
+  const nbpFx = priceStore && priceStore.fx && priceStore.fx.rate === s.fx ? priceStore.fx : null;
+  const nbpTable = nbpFx && nbpFx.no ? P(' (tabela ' + nbpFx.no + ')', ' (table ' + nbpFx.no + ')') : '';
   const cloudGpuPrice = Number(s.cloudPrice) >= 0 ? Number(s.cloudPrice) : 0;
   const cloudSupport = Number(s.cloudOps) >= 0 ? Number(s.cloudOps) : 0;
   const cloudRunHours = typeof cloudHours === 'function' ? cloudHours(s) : HOURS_MONTH;
@@ -2169,7 +2176,9 @@ function buildAssumptions() {
       [P('Cennik', 'Price list'), String(state.models.length) + ' ' + P('modeli', 'models'),
         P('Ceny twórców modeli, stawki standardowe, bez założenia cache i Batch, sprawdzone 6.11.2026. Cache zależy od dostawcy, hit rate i zgodności prefiksu; Batch jest trybem asynchronicznym, więc nie zakładamy rabatu dla interaktywnego RAG.', 'Model creators\' standard rates, without assuming cache or Batch, checked on 6 Nov 2026. Caching depends on the provider, hit rate and prefix match; Batch is asynchronous, so we do not assume a discount for interactive RAG.'), 'openai'],
       [P('Infrastruktura API', 'API infrastructure'), now(money(s.apiOps, 0) + P(' / mies.', ' / month')), P('Stały miesięczny koszt infrastruktury wokół API (hosting aplikacji, baza wektorowa, sieć). Edytowalna wartość scenariusza.', 'Fixed monthly cost of the infrastructure around the API (app hosting, vector store, networking). Editable scenario value.')],
-      [P('Kurs USD/PLN', 'USD/PLN rate'), now(fmtNum(s.fx, 2)), P('Źródło zewnętrzne sprawdzone 14.09.2026; kurs w polu jest edytowalną wartością scenariusza.', 'External source checked on 14 Sep 2026; the field is an editable scenario value.'), 'nbp'],
+      nbpFx
+        ? [P('Kurs USD/PLN', 'USD/PLN rate'), now(fmtRate(s.fx)), P('Kurs średni NBP z ' + nbpFx.date + nbpTable + ', pobrany w panelu „Ceny modeli”; kurs w polu jest edytowalną wartością scenariusza.', 'NBP average rate of ' + nbpFx.date + nbpTable + ', fetched in the “Model prices” panel; the field is an editable scenario value.'), 'nbpLive']
+        : [P('Kurs USD/PLN', 'USD/PLN rate'), now(fmtRate(s.fx)), P('Źródło zewnętrzne sprawdzone 14.09.2026; kurs w polu jest edytowalną wartością scenariusza.', 'External source checked on 14 Sep 2026; the field is an editable scenario value.'), 'nbp'],
       [P('Długi kontekst', 'Long context'), state.models.filter((m) => m.tier).map((m) => m.name + ' > ' + fmtNum(m.tier.above / 1000) + 'K').join(' · ') || P('brak progów', 'no thresholds'), P('Powyżej progu droższa stawka dla całego żądania.', 'Above the threshold the whole request uses a higher rate.')],
       [P('DeepSeek', 'DeepSeek'), P('szczyt pon.–pt. 01–04 i 06–10 UTC', 'peak Mon–Fri 01–04 and 06–10 UTC'), P('Połowa ceny poza szczytem, tylko gdy w ustawieniach zaawansowanych włączono „DeepSeek poza szczytem”.', 'Half price off-peak, only when “DeepSeek off-peak” is enabled in the advanced settings.'), 'deepseek'],
     ]},
@@ -2734,6 +2743,9 @@ window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer
       Object.assign(state, loaded.values, { models: modelsFromCsv(csvText), csvText, csvSource: loaded.csvSource });
     }
   } catch (_) { try { localStorage.removeItem(LS_SCENARIO); } catch (_e) {} }
+  // An NBP rate accepted in the "Ceny modeli" panel of another page replaces this page's rate once.
+  const takenFx = PriceUI.takeFx('index');
+  if (takenFx !== null) { state.fx = takenFx; persistScenario(); }
   applyI18n();
   renderModelSelect();
   syncInputs();
@@ -2743,6 +2755,8 @@ window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer
     trigger: $('pricesBtn'), t, lang: () => state.lang, getModels: () => state.models, statusEl: $('priceStatusLine'),
     onApply: (next) => loadCsvText(PriceSync.updateCsvText(state.csvText, next), state.csvSource),
     onRestore: () => loadCsvText($('csvData').textContent, null),
+    page: 'index',
+    fx: { get: () => state.fx, def: DEFAULTS.fx, set: (v) => { state.fx = v; App.invalidFields.delete('fx'); syncInputs(true); markDirty(); render(); } },
   });
   // The header button ("Ceny modeli", as on the other pages) opens the panel; the button in the price-list
   // section opens the same panel.

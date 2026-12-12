@@ -114,6 +114,9 @@ MODELS.splice(0, MODELS.length, ...PriceSync.applyOverrides(MODELS, PriceUI.load
 
 // ─── State ───
 const state = SubUI.restore(LS_KEY, SCHEMAS, MODELS);
+// An NBP rate accepted in the "Ceny modeli" panel of another page replaces this page's rate once.
+const takenFx = PriceUI.takeFx('agent');
+if (takenFx !== null) { state.fx = takenFx; SubUI.persist(LS_KEY, state); }
 let fields = null;
 let results = null;
 
@@ -362,7 +365,7 @@ SubUI.onLangChange(render);
 document.body.dataset.page = 'agent';
 SubUI.fillSelect(modelSelect, MODELS.map((m) => ({ value: m.name, label: m.name })));
 SubUI.renderNav('agent', { onReset: reset });
-PriceUI.mountSubPage({ models: MODELS, builtin: BUILTIN_MODELS, modelSelect, state, defaultModel: AGENT_FIELDS.model.def, sync: () => fields.sync(), onChange });
+PriceUI.mountSubPage({ page: 'agent', models: MODELS, builtin: BUILTIN_MODELS, modelSelect, state, defaultModel: AGENT_FIELDS.model.def, sync: () => fields.sync(), onChange });
 fields = SubUI.bindFields(settingsPanel, SCHEMAS, state, onChange, { isActive });
 render();
 if (SubUI.isVerify()) SubUI.runChecks(pageChecks());
