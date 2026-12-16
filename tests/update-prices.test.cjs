@@ -101,6 +101,16 @@ const lunaLine = (s) => s.split('\n').find((l) => l.includes("'gpt-5.6-luna'") |
 assert.equal(lunaLine(after.csv), lunaLine(before.csv), 'untouched CSV rows unchanged');
 assert.equal(after.html.replace(after.csv, ''), before.html.replace(before.csv, ''), 'only the CSV block of index.html changes');
 
+// --summary-json tells the weekly workflow whether a person has to decide anything
+{
+  const file = path.join(copyRepo(), 'summary.json');
+  run(path.dirname(file), '--summary-json', file);
+  const s = JSON.parse(fs.readFileSync(file, 'utf8'));
+  ['written', 'big', 'missing', 'noCreator', 'candidates'].forEach((k) => assert.ok(Number.isInteger(s[k]), 'summary.' + k));
+  assert.ok(s.candidates > 0, 'the fixture feed has new models');
+  assert.equal(s.needsReview, true, 'new models alone ask for a decision');
+}
+
 // second run: nothing left
 const again = run(dir, '--write');
 assert.match(again, /Ceny są aktualne\./, 'second run finds no change');

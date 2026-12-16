@@ -421,4 +421,11 @@ for (const lang of ['pl', 'en']) for (const key of ['usersOne', 'usersMany', 'mo
   assert.equal(typeof run(`T.${lang}.${key}`), 'string', `${lang}.${key}`);
 assert.equal(run('T.pl.usersOne'), 'użytkowniku');
 
+// Every crossing of a pair is reported, e.g. a replacement purchase that lifts the hardware line back above.
+assert.equal(JSON.stringify(run('crossovers([{ key: "a", ys: [10, 10, 30, 30] }, { key: "b", ys: [0, 20, 20, 40] }]).map((c) => c.month)')), '[0.5,1.5,2.5]', 'every crossing of one pair');
+// Payback with no purchase: month 0 only when owning is not dearer every month.
+const free = (running) => `paybackMonth({ monthly: ${running}, running: ${running}, capex: 0, replacementMonths: 60, software: { oneOff: 0 }, oneOff: 0 }, 1000, 120)`;
+assert.equal(run(free(1500)), null, 'nothing to buy but dearer every month: no payback');
+assert.equal(run(free(500)), 0, 'nothing to buy and cheaper: pays back at once');
+
 console.log('Core validation, CSV, cost-model, and regression checks passed');

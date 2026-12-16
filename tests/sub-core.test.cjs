@@ -331,4 +331,18 @@ const flatBase = () => ({ ...agentBase(), contextMode: 'flat' });
   assert.equal(C.agentBudgetRuns(ctxS, MODELS), null, 'ineligible model');
   assert.equal(C.agentBudgetRuns({ ...agentBase(), inTok: 0, outTok: 0, toolOutTok: 0, toolPln: 0 }, MODELS), null, 'free runs: no finite count');
 }
+
+// ─── Shared links ───
+{
+  const plain = (v) => JSON.parse(JSON.stringify(v));
+  const schemas = [C.SHARED_FIELDS, C.SEAT_FIELDS];
+  const defs = C.defaultsOf(...schemas);
+  assert.equal(C.serializeQueryState(schemas, { ...defs, users: 77 }), '?users=77', 'only non-default values');
+  assert.deepEqual(plain(C.sharedState(schemas, '?users=77', MODELS)), plain({ ...defs, users: 77 }), 'the rest are the defaults');
+  const defaultQs = C.serializeQueryState(schemas, defs);
+  assert.deepEqual(plain(C.sharedState(schemas, defaultQs, MODELS)), plain(defs), 'a link to the defaults opens them');
+  assert.equal(C.sharedState(schemas, '?lang=en', MODELS), null, '?lang leaves the saved settings alone');
+  assert.equal(C.sharedState(schemas, '?users=-5&model=missing&nope=1', MODELS), null, 'invalid and unknown parameters are ignored');
+  assert.equal(C.serializeQueryState(schemas, { ...defs, users: 77 }, { lang: 'en', keepSearch: '?pricesUrl=x&users=5' }), '?pricesUrl=x&lang=en&users=77');
+}
 console.log('sub-core tests passed');

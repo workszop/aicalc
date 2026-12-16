@@ -213,6 +213,7 @@ footer.shortcuts { color: var(--ink-3); font-size: var(--small-size); text-align
 [data-accent] { border: 1.5px solid var(--accent, var(--line-2)); }
 [data-accent="seats"] { --accent: var(--blue); }
 [data-accent="agent"] { --accent: var(--green); }
+[data-accent="win"] { --accent: var(--green); }
 
 .chart-title { font-family: var(--font-display); font-weight: 600; font-size: var(--body); margin: 0 0 2px; color: var(--ink); }
 
@@ -253,6 +254,14 @@ details.panel[open] { padding-bottom: 16px; }
   .edu-wordmark { display: none; }
   .sub-nav { margin-left: 0; }
 }
+/* Compact header: the nav, the buttons and PL/EN share one row on ordinary laptop widths. */
+@media (min-width: 769px) and (max-width: 1200px) {
+  .edu-header-inner { gap: 8px; }
+  .sub-nav { margin-left: 0; gap: 0; }
+  .sub-nav a { font-size: var(--small-size); padding: 6px 8px; }
+  .edu-header .ghost-btn, .edu-header .edu-seg button { font-size: var(--small-size); padding: 7px 10px; }
+  .edu-header .ghost-btn, .edu-header .edu-seg { flex-shrink: 0; flex-wrap: nowrap; white-space: nowrap; }
+}
 @media (max-width: 768px) {
   :root { --header-height: 64px; }
   main { display: block; padding: 0; }
@@ -277,6 +286,8 @@ details.panel[open] { padding-bottom: 16px; }
 /* ─── Seats page ─── */
 .seat-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-4); margin-bottom: var(--sp-5); }
 .seat-card { margin: 0; min-width: 0; }
+.seat-card[data-eligible="false"] { opacity: .82; border-style: dashed; background: var(--paper-2); box-shadow: none; }
+.seat-card[data-eligible="false"] .seat-monthly { color: var(--ink-3); }
 .seat-card p { margin: 0 0 var(--sp-2); }
 .seat-monthly { font-family: var(--font-display); font-weight: 600; font-size: var(--stat-size); color: var(--ink); overflow-wrap: anywhere; }
 .seat-peruser { color: var(--ink-2); font-size: var(--body-sm); }
@@ -291,6 +302,8 @@ details.panel[open] { padding-bottom: 16px; }
 .seat-bar-row[data-bar="local"] { --bar: var(--yellow); }
 .seat-bar-fill { display: block; box-sizing: border-box; height: 100%; background: var(--bar); border: 1.5px solid var(--ink); border-radius: var(--r-sm); }
 .seat-bar-row[data-win="true"] .seat-bar-label, .seat-bar-row[data-win="true"] .seat-bar-value { color: var(--ink); font-weight: 800; }
+.seat-bar-row[data-unavailable="true"] .seat-bar-label { opacity: .75; }
+.seat-bar-unavail { justify-self: end; }
 .seat-bar-value { font-family: var(--font-mono); font-weight: 500; text-align: right; color: var(--ink); }
 @media (max-width: 1200px) { .seat-cards { grid-template-columns: minmax(0, 1fr); } }
 /* ─── What each option means ─── */
@@ -350,7 +363,7 @@ details.panel[open] { padding-bottom: 16px; }
 .data-tbl td.gap { text-align: var(--align-center); color: var(--ink-3); }
 .data-tbl tbody tr.current > * { background: var(--yellow); color: var(--yellow-ink); }
 .data-tbl td.unavail { color: var(--ink-3); white-space: normal; min-width: 180px; }
-.data-tbl td.act { text-align: var(--align-end); }
+.data-tbl th.act, .data-tbl td.act { text-align: var(--align-end); }
 .pick-btn { padding: 5px 12px; font-size: var(--small-size); }
 .chip-current { background: var(--ink); color: var(--paper); }
 .share-pct { display: inline-block; min-width: 4.5em; font-family: var(--font-mono); color: var(--ink); }

@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" type="image/png" sizes="256x256" href="assets/favicon.png">
 <title data-t="agentPageTitle">Agent / automatyzacja – koszt</title>
+<meta name="description" content="Kalkulator kosztu agenta AI wykonującego zadania w kilku krokach z narzędziami: za uruchomienie, miesięcznie i rocznie.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&family=Roboto+Mono:wght@400;500&display=swap">
@@ -35,7 +36,8 @@
 
       <section class="settings-group">
         <h3 class="group-title" data-t="groupAgent"></h3>
-        <div class="field"><label for="f-model" data-t="model"></label><select id="f-model" data-field="model"></select></div>
+        <div class="field"><label for="f-model" data-t="model"></label><select id="f-model" data-field="model" aria-describedby="modelNote"></select></div>
+        <p class="hint" id="modelNote"></p>
         <div class="field"><label for="f-steps" data-t="steps"></label><input id="f-steps" type="number" data-field="steps"></div>
         <div class="field"><span class="field-label" id="contextModeLabel" data-t="contextMode"></span>
           <div class="edu-seg" role="group" aria-labelledby="contextModeLabel" aria-describedby="contextModeHint" data-field="contextMode">

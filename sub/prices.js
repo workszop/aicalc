@@ -30,6 +30,7 @@ const SKIP_PATTERNS = ['-image', '-vl-', 'guard', '-pro', 'preview'];
 // New-model candidates per provider (qwen has a tokenizer family, but no candidates). A candidate whose family
 // has no tokenizer factor (not in KNOWN_FAMILIES) is listed but cannot be added.
 const OPENAI_TIER_RE = /(^|[-.])(luna|terra|sol)($|[-.])/;
+const ALWAYS_THINKS_RE = /(^|[-.])(fable|astra|reasoner)($|[-.])/i;
 const DEEPSEEK_EXP_RE = /-exp|vision|experimental/;
 const GOOGLE_FLASH_RE = /^google\/gemini-[\d.]+-flash$/;
 const CANDIDATE_RULES = {
@@ -239,6 +240,16 @@ function creatorIds(models, json, limit = 15) {
 }
 // creators: creatorMap(...). A candidate without a creator endpoint (or its context) is dropped.
 // canAdd is false for a family without a tokenizer factor (gemini): listed, never added.
+function alwaysThinksOf(provider, id, models) {
+  if (ALWAYS_THINKS_RE.test(id)) return true;
+  const line = lineOf(provider, id);
+  if (!line || !Array.isArray(models)) return false;
+  return models.some((m) => {
+    if (!m || !m.alwaysThinks || !m.openrouter) return false;
+    const slash = m.openrouter.indexOf('/');
+    return slash > 0 && lineOf(m.openrouter.slice(0, slash), m.openrouter.slice(slash + 1)) === line;
+  });
+}
 function newModelCandidates(models, json, creators, limit = 15, day = today()) {
   const map = parseOpenRouter(json);
   const names = new Set(models.map((m) => String(m.name).toLowerCase()));
@@ -249,7 +260,8 @@ function newModelCandidates(models, json, creators, limit = 15, day = today()) {
     let name = ourName(d.provider, d.name) || PROVIDER_LABEL[d.provider] + ' ' + d.id;
     if (names.has(name.toLowerCase())) name += ' (OpenRouter)';
     out.push(Object.assign(cleanModel({
-      id: d.id, name, openrouter: d.orId, family: familyOf(d.provider, d.id), cls: 'standard', alwaysThinks: false,
+      id: d.id, name, openrouter: d.orId, family: familyOf(d.provider, d.id), cls: 'standard',
+      alwaysThinks: alwaysThinksOf(d.provider, d.id, models),
       pin: c.pin, pout: c.pout, ctx: c.ctx, maxOutput: c.maxOutput,
       checkedAt: day, source: 'https://openrouter.ai/' + d.orId + '/providers', note: NOTE_ADDED,
     }), { created: d.created, canAdd: KNOWN_FAMILIES.includes(familyOf(d.provider, d.id)) }));
@@ -503,7 +515,7 @@ function newRowValue(m, column) {
 
 // ─── Exports ───
 globalThis.PriceSync = {
-  lineOf, familyOf,
+  lineOf, familyOf, alwaysThinksOf,
   FEED_URL, NBP_URL, NBP_FILE, STORE_KEY, STORE_VERSION, BIG_CHANGE, FIELDS, FAMILY_BY_PROVIDER, KNOWN_FAMILIES, CREATOR_TAG, CONCURRENCY, NOTE_UPDATED, NOTE_ADDED,
   today, round6, parseOpenRouter, endpointsUrl, endpointsFile, creatorEndpoint, creatorMap, diffModels,
   creatorIds, newModelCandidates, fetchCreatorData, creatorUpdate, applyUpdate,

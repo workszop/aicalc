@@ -13,7 +13,8 @@ SubUI.addStrings({
     groupProcess: 'Proces', agentPresetsLabel: 'Gotowe scenariusze', presetMail: 'Obsługa maili', presetReport: 'Raport sprzedaży', presetInvoice: 'Faktury',
     presetsHint: 'Scenariusze to przykład poglądowy, nie pomiar. Dopasuj liczby do swojego procesu.',
     runs: 'Uruchomienia w miesiącu',
-    groupAgent: 'Agent', model: 'Model', steps: 'Kroki modelu na uruchomienie', agentInTok: 'Tokeny wejścia w 1. kroku (instrukcja i dane)', agentOutTok: 'Tokeny wyjścia na krok',
+    groupAgent: 'Agent', model: 'Model', agentModelNote: '{pin} / {pout} USD / 1M · {family}', agentReasoningNote: 'wyjście ×3 (model zawsze używa rozumowania)',
+    steps: 'Kroki modelu na uruchomienie', agentInTok: 'Tokeny wejścia w 1. kroku (instrukcja i dane)', agentOutTok: 'Tokeny wyjścia na krok',
     contextMode: 'Kontekst w kolejnych krokach', ctxGrowing: 'Rośnie z każdym krokiem', ctxFlat: 'Stały',
     contextModeHint: 'Agent w każdym kroku czyta całą dotychczasową rozmowę i wyniki narzędzi, więc wejście rośnie i koszt rośnie szybciej niż liczba kroków.',
     toolOutTok: 'Wynik narzędzia na krok (tokeny)', budget: 'Budżet miesięczny (PLN)',
@@ -29,8 +30,6 @@ SubUI.addStrings({
     perRun: 'Koszt jednego uruchomienia', agentMonthly: 'Koszt agenta miesięcznie',
     runBreakdown: 'LLM {llm} · narzędzia {tools} na uruchomienie · platforma {platform} / mies.',
     unavailable: 'Niedostępne', ctxOver: 'Za długi kontekst dla modelu', outputOver: 'Za długa odpowiedź dla modelu',
-    checkCard: 'Agent: karta ma liczbowe koszty', checkEligible: 'Agent: dostępność modelu to true lub false',
-    agentCheckCore: 'Agent: karta zgadza się z rdzeniem',
     perYear: 'Rocznie', rangeLine: 'Zwykle od {low} do {high} / mies.',
     rangeHint: 'Agent nie ma stałej liczby kroków: przyjęto od połowy do 1,5 raza kroków i od połowy do dwukrotności ponowień.',
     rangeWarn: 'Uwaga: przy {steps} krokach kontekst nie mieści się w oknie modelu, więc górna granica jest tylko orientacyjna. Taki przebieg zakończy się błędem albo wymaga modelu z większym oknem kontekstu.',
@@ -52,6 +51,8 @@ SubUI.addStrings({
     modelUnavailable: 'niedostępny: {reason}', reasonCtx: 'za długi kontekst', reasonOut: 'za długa odpowiedź',
     scaleTitle: 'Koszt przy różnej skali', thRuns: 'uruchomienia', thScaleMonthly: 'koszt / mies.', thPerRunAll: 'koszt jednego uruchomienia z platformą', thPlatformShare: 'udział platformy',
     scaleNote: 'Przy małej skali większość kosztu to platforma, a przy dużej model i narzędzia, czyli to, co płacisz za każde uruchomienie.',
+    checkCard: 'Agent: karta ma liczbowe koszty', checkEligible: 'Agent: dostępność modelu to true lub false',
+    agentCheckCore: 'Agent: karta zgadza się z rdzeniem',
     checkBreakdown: 'Agent: części kosztu sumują się do kosztu miesięcznego', checkStepSum: 'Agent: suma kroków z ponowieniami i narzędziami daje koszt uruchomienia',
     checkRange: 'Agent: zakres od niskiego do wysokiego obejmuje typowy koszt', checkModels: 'Agent: tabela modeli jest posortowana i oznacza wybrany model',
     checkScale: 'Agent: tabela skali ma 4 wiersze',
@@ -62,7 +63,8 @@ SubUI.addStrings({
     groupProcess: 'Process', agentPresetsLabel: 'Ready scenarios', presetMail: 'E-mail handling', presetReport: 'Sales report', presetInvoice: 'Invoices',
     presetsHint: 'The scenarios are an illustrative example, not a measurement. Adjust the numbers to your process.',
     runs: 'Runs per month',
-    groupAgent: 'Agent', model: 'Model', steps: 'Model steps per run', agentInTok: 'Input tokens in step 1 (instructions and data)', agentOutTok: 'Output tokens per step',
+    groupAgent: 'Agent', model: 'Model', agentModelNote: '{pin} / {pout} USD / 1M · {family}', agentReasoningNote: 'output ×3 (model always uses reasoning)',
+    steps: 'Model steps per run', agentInTok: 'Input tokens in step 1 (instructions and data)', agentOutTok: 'Output tokens per step',
     contextMode: 'Context in later steps', ctxGrowing: 'Grows with every step', ctxFlat: 'Fixed',
     contextModeHint: 'In every step the agent reads the whole conversation so far and the tool results, so the input grows and the cost rises faster than the number of steps.',
     toolOutTok: 'Tool result per step (tokens)', budget: 'Monthly budget (PLN)',
@@ -78,8 +80,6 @@ SubUI.addStrings({
     perRun: 'Cost of one run', agentMonthly: 'Agent cost per month',
     runBreakdown: 'LLM {llm} · tools {tools} per run · platform {platform} / month',
     unavailable: 'Unavailable', ctxOver: 'Context too long for the model', outputOver: 'Output too long for the model',
-    checkCard: 'Agent: card carries numeric costs', checkEligible: 'Agent: model eligibility is true or false',
-    agentCheckCore: 'Agent: card matches the core',
     perYear: 'Per year', rangeLine: 'Usually from {low} to {high} / month',
     rangeHint: 'An agent has no fixed number of steps: the range assumes half to 1.5 times the steps and half to twice the retries.',
     rangeWarn: 'Note: at {steps} steps the context no longer fits the model window, so the upper end is only indicative. Such a run would fail or needs a model with a larger context window.',
@@ -101,6 +101,8 @@ SubUI.addStrings({
     modelUnavailable: 'unavailable: {reason}', reasonCtx: 'context too long', reasonOut: 'output too long',
     scaleTitle: 'Cost at different scale', thRuns: 'runs', thScaleMonthly: 'cost / month', thPerRunAll: 'cost of one run incl. platform', thPlatformShare: 'platform share',
     scaleNote: 'At small scale the platform makes up most of the cost; at large scale the model and the tools do, i.e. what you pay for every run.',
+    checkCard: 'Agent: card carries numeric costs', checkEligible: 'Agent: model eligibility is true or false',
+    agentCheckCore: 'Agent: card matches the core',
     checkBreakdown: 'Agent: cost parts add up to the monthly cost', checkStepSum: 'Agent: step sum with retries and tools gives the cost per run',
     checkRange: 'Agent: the low-to-high range contains the typical cost', checkModels: 'Agent: model table is sorted and marks the selected model',
     checkScale: 'Agent: scale table has 4 rows',
@@ -117,6 +119,7 @@ const state = SubUI.restore(LS_KEY, SCHEMAS, MODELS);
 // An NBP rate accepted in the "Ceny modeli" panel of another page replaces this page's rate once.
 const takenFx = PriceUI.takeFx('agent');
 if (takenFx !== null) { state.fx = takenFx; SubUI.persist(LS_KEY, state); }
+Object.assign(state, SubCore.sharedState(SCHEMAS, location.search, MODELS));
 let fields = null;
 let results = null;
 
@@ -162,6 +165,7 @@ function row(cells, attrs = {}) {
 }
 const td = (text, cls) => el('td', cls ? { class: cls } : {}, text);
 const th = (text, cls, scope = 'col') => el('th', Object.assign({ scope }, cls ? { class: cls } : {}), text);
+
 function pageChecks() {
   const r = compute(state);
   const ds = agentCard.dataset;
@@ -280,7 +284,7 @@ function renderModels() {
   const cheapest = rows.find((x) => x.eligible);
   Object.assign(modelTable.dataset, { cheapest: cheapest ? cheapest.name : '', current: state.model });
   const thead = el('thead');
-  thead.append(row([th(t('thModel')), th(t('thPerRun'), 'num'), th(t('thMonthly'), 'num'), th(t('thAction'))]));
+  thead.append(row([th(t('thModel')), th(t('thPerRun'), 'num'), th(t('thMonthly'), 'num'), th(t('thAction'), 'act')]));
   const tbody = el('tbody');
   rows.forEach((x) => {
     const attrs = { 'data-model': x.name, 'data-eligible': String(x.eligible), 'data-monthly': x.eligible ? SubUI.dataNum(x.monthly) : '' };
@@ -320,6 +324,12 @@ function renderScale(r) {
 }
 function render() {
   results = compute(state);
+  const mn = document.getElementById('modelNote');
+  if (mn) {
+    const fam = SubCore.TOK_PER_WORD[results.model.family];
+    mn.textContent = t('agentModelNote', { pin: SubUI.fmtNum(results.model.pin, results.model.pin % 1 ? 2 : 0), pout: SubUI.fmtNum(results.model.pout, results.model.pout % 1 ? 2 : 0), family: fam ? fam.label : results.model.family })
+      + (results.model.alwaysThinks ? ' · ' + t('agentReasoningNote') : '');
+  }
   presets.querySelectorAll('[data-preset]').forEach((b) => {
     const on = presetMatches(PRESETS[b.dataset.preset]);
     b.classList.toggle('active', on);
@@ -336,7 +346,7 @@ function render() {
 // ─── Listeners ───
 function onChange() {
   render();
-  SubUI.persist(LS_KEY, state);
+  if (SubUI.persist(LS_KEY, state)) SubUI.dropSharedQuery();
 }
 function reset() {
   Object.assign(state, SubCore.defaultsOf(...SCHEMAS));
@@ -364,8 +374,9 @@ SubUI.onLangChange(render);
 // ─── Init ───
 document.body.dataset.page = 'agent';
 SubUI.fillSelect(modelSelect, MODELS.map((m) => ({ value: m.name, label: m.name })));
-SubUI.renderNav('agent', { onReset: reset });
+SubUI.renderNav('agent', { onReset: reset, isDirty: () => !SubCore.isDefaultState(SCHEMAS, state) });
 PriceUI.mountSubPage({ page: 'agent', models: MODELS, builtin: BUILTIN_MODELS, modelSelect, state, defaultModel: AGENT_FIELDS.model.def, sync: () => fields.sync(), onChange });
+SubUI.mountShare({ buildQuery: () => SubCore.serializeQueryState(SCHEMAS, state, { lang: SubUI.getLang(), keepSearch: location.search }) });
 fields = SubUI.bindFields(settingsPanel, SCHEMAS, state, onChange, { isActive });
 render();
 if (SubUI.isVerify()) SubUI.runChecks(pageChecks());

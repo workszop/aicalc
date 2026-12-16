@@ -107,6 +107,66 @@ function loadState(schemas, raw, models) {
   return state;
 }
 
+function isDefaultState(schemas, state) {
+  const defs = defaultsOf(...schemas);
+  return Object.keys(defs).every((k) => state && state[k] === defs[k]);
+}
+
+// Strict URL query overrides: only valid schema keys apply; invalid or unknown keys are ignored.
+function parseQueryState(schemas, search, models) {
+  const out = {};
+  if (!search) return out;
+  const params = typeof search === 'string' ? new URLSearchParams(search) : search;
+  schemas.forEach((schema) => {
+    Object.entries(schema).forEach(([id, rule]) => {
+      if (!params.has(id)) return;
+      const raw = params.get(id).trim();
+      let value;
+      if (rule.enum || rule.type === 'model') value = raw;
+      else if (rule.type === 'boolean') value = raw === '1' || raw === 'true' ? true : raw === '0' || raw === 'false' ? false : null;
+      else {
+        if (!raw || !/^[+-]?(?:(?:\d+(?:\.\d*)?)|(?:\.\d+))$/i.test(raw)) return;
+        value = Number(raw);
+      }
+      if (!validateValue(rule, value).valid) return;
+      if (rule.type === 'model' && !(models || []).some((m) => m.name === value)) return;
+      out[id] = value;
+    });
+  });
+  return out;
+}
+
+// The state a shared link describes: the link lists only non-default values, so the rest are the defaults, not
+// whatever this browser has saved. Returns null when the address carries no scenario.
+function sharedState(schemas, search, models) {
+  const shared = parseQueryState(schemas, search, models);
+  return Object.keys(shared).length ? Object.assign(defaultsOf(...schemas), shared) : null;
+}
+
+// Compact query string with only non-default values (plus lang when 'en'). Preserves ?pricesUrl when given.
+// An all-default scenario still names one field, so that the link opens the defaults (see sharedState).
+function serializeQueryState(schemas, state, opts = {}) {
+  const defs = defaultsOf(...schemas);
+  const params = new URLSearchParams();
+  let named = false;
+  if (opts.keepSearch) {
+    const cur = new URLSearchParams(opts.keepSearch);
+    if (cur.has('pricesUrl')) params.set('pricesUrl', cur.get('pricesUrl'));
+  }
+  if (opts.lang === 'en') params.set('lang', 'en');
+  Object.keys(defs).forEach((id) => {
+    if (!state || !Object.prototype.hasOwnProperty.call(state, id)) return;
+    if (state[id] === defs[id]) return;
+    const rule = schemas.find((s) => Object.prototype.hasOwnProperty.call(s, id))[id];
+    params.set(id, rule.type === 'boolean' ? (state[id] ? '1' : '0') : String(state[id]));
+    named = true;
+  });
+  const anchor = Object.keys(defs)[0];
+  if (!named && state && anchor) params.set(anchor, String(state[anchor]));
+  const qs = params.toString();
+  return qs ? '?' + qs : '';
+}
+
 function familyFactor(family, docLang) {
   const tokenizer = TOK_PER_WORD[family];
   if (!tokenizer) throw new Error('Unknown tokenizer family: ' + family);
@@ -261,7 +321,7 @@ function agentBudgetRuns(s, models) {
 globalThis.SubCore = {
   MODELS, TOK_PER_WORD, BASE_FAMILY, EN_WORD_FACTOR, THINK_MULT, SEAT_PLANS,
   SHARED_FIELDS, SEAT_FIELDS, AGENT_FIELDS, AGENT_SCALE_RUNS,
-  defaultsOf, validateValue, loadState, familyFactor, modelRates, chatCost,
+  defaultsOf, validateValue, loadState, isDefaultState, parseQueryState, sharedState, serializeQueryState, familyFactor, modelRates, chatCost,
   seatPlanOf, computeSeatResults, computeAgentResults,
   agentStepInput, agentRange, agentModelTable, agentScale, agentBudgetRuns,
 };

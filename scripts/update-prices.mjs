@@ -12,6 +12,7 @@
 //                       (default with --fixture: the "endpoints" directory next to the list file)
 //   --root <dir>        repository root to read and write (default: this script's repository)
 //   --today YYYY-MM-DD  date written to checked_at (default: today, UTC)
+//   --summary-json <p>  write { written, big, missing, noCreator, candidates, needsReview } JSON
 //
 // New models are never added here; they are only listed "do decyzji". Exit code 0 unless something failed.
 import { createRequire } from 'node:module';
@@ -33,7 +34,7 @@ const ENDPOINTS_TIMEOUT_MS = 20000;
 
 // ─── Helpers ───
 function parseArgs(argv) {
-  const opts = { write: false, includeBig: false, only: null, fixture: null, endpointsDir: null, root: resolve(HERE, '..'), today: PriceSync.today() };
+  const opts = { write: false, includeBig: false, only: null, fixture: null, endpointsDir: null, root: resolve(HERE, '..'), today: PriceSync.today(), summaryJson: null };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     const value = () => { if (i + 1 >= argv.length) throw new Error(`${a} needs a value`); return argv[++i]; };
@@ -44,7 +45,8 @@ function parseArgs(argv) {
     else if (a === '--endpoints-dir') opts.endpointsDir = resolve(value());
     else if (a === '--root') opts.root = resolve(value());
     else if (a === '--today') { opts.today = value(); if (!/^\d{4}-\d{2}-\d{2}$/.test(opts.today)) throw new Error('--today must be YYYY-MM-DD'); }
-    else if (a === '--help' || a === '-h') { console.log(readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(1, 16).join('\n')); process.exit(0); }
+    else if (a === '--summary-json') opts.summaryJson = resolve(value());
+    else if (a === '--help' || a === '-h') { console.log(readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(1, 17).join('\n')); process.exit(0); }
     else throw new Error(`unknown option ${a}`);
   }
   if (opts.fixture && !opts.endpointsDir) opts.endpointsDir = join(dirname(opts.fixture), 'endpoints');
@@ -180,6 +182,17 @@ async function main() {
     if (after.length) throw new Error('self-check failed, nothing written:\n' + after.join('\n'));
     writeFileSync(indexPath, html.replace(CSV_RE, (_, a, _b, c) => a + csvOut + c));
     writeFileSync(corePath, coreOut);
+  }
+  if (opts.summaryJson) {
+    const big = rows.length - accepted.length;
+    writeFileSync(opts.summaryJson, JSON.stringify({
+      written: accepted.length,
+      big,
+      missing: missing.length,
+      noCreator: noCreator.length,
+      candidates: candidates.length,
+      needsReview: big > 0 || missing.length > 0 || candidates.length > 0,
+    }, null, 2) + '\n');
   }
   console.log(markdown(opts, rows, missing, noCreator, candidates, written));
 }

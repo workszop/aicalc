@@ -42,6 +42,9 @@ const setField = (id, value) => {
   node.dispatchEvent(new Event(node.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true }));
 };
 const click = (sel) => { const n = $(sel); expect(n, `control ${sel} missing`); n.click(); };
+// Reset asks before it discards changes; headless Chrome has nobody to answer, so the flows answer here.
+let confirmAnswer = true, confirmAsked = 0;
+window.confirm = () => { confirmAsked += 1; return confirmAnswer; };
 const finish = (payload) => document.body.setAttribute('data-sub-smoke', encodeURIComponent(JSON.stringify(payload)));
 // The text colour must differ from the background of the nearest card ancestor that paints one.
 const visibleOn = (node) => {
@@ -169,8 +172,21 @@ SEATS_FLOW = r"""
       expect($('#app').dataset.settings === 'closed', 'backdrop did not close the drawer');
     }
     const vp = viewport();
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'r', code: 'KeyR', altKey: true, bubbles: true }));
+    const altR = () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'r', code: 'KeyR', altKey: true, bubbles: true }));
+    setField('chatsPerDay', 33);
+    confirmAnswer = false; altR();
+    expect(confirmAsked === 1 && $('[data-field="chatsPerDay"]').value === '33', 'a declined reset must keep the settings');
+    confirmAnswer = true; altR();
     expect($('[data-field="chatsPerDay"]').value === '15' && card('api').dataset.win === 'true', 'Alt+R did not reset');
+    // an API model that cannot hold the reply shows no price and no bar
+    setField('model', 'Google Gemini 3.8 Flash'); setField('outTok', 70000); setField('users', 250);
+    const apiBar = $('.seat-bar-row[data-bar="api"]');
+    expect(card('api').dataset.eligible === 'false' && card('api').dataset.monthly === '' && !/\d/.test(card('api').querySelector('.seat-monthly').textContent), 'ineligible API card still shows a price');
+    expect(apiBar.dataset.unavailable === 'true' && !apiBar.querySelector('.seat-bar-fill') && !/PLN/.test(apiBar.textContent), 'ineligible API still has a bar');
+    expect(card('local').querySelector('[data-warn="over100"]'), 'no warning for GB10 above 100 people');
+    setField('users', 100);
+    expect(!card('local').querySelector('[data-warn="over100"]'), 'GB10 warning shown at 100 people');
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'r', code: 'KeyR', altKey: true, bubbles: true }));
     finish({ ok: true, assertions: assertions.n, viewport: vp });
   } catch (error) {
     finish({ ok: false, error: String(error && error.message || error), assertions: assertions.n });

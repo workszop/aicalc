@@ -23,13 +23,13 @@ jakości lub przepustowości. Wszystkie kwoty są netto, bez VAT.
 
 - Przełącznik **„Uwzględnij koszt oprogramowania AI”** (`softwareOn`, domyślnie
   włączony) wyłącza warstwę oprogramowania RAG we wszystkich opcjach; wartość jest
-  częścią scenariusza (JSON, link) i kontraktu DOM (`data-software-on`).
+  częścią scenariusza (autozapis w przeglądarce oraz link URL z przycisku „Kopiuj link”) i kontraktu DOM (`data-software-on`).
 - **Werdykt** jednym zdaniem nad kartami (`#verdict`, `data-verdict-winner`,
   `data-verdict-recommended`, `data-verdict-savings-pct`) oraz wnioski zapisane
   jako zdania.
 - Scenariusz (wartości i wczytany cennik CSV) zapisuje się automatycznie w
-  localStorage przeglądarki i wraca po odświeżeniu; „Reset scenariusza” w
-  nagłówku przywraca domyślne.
+  `localStorage` przeglądarki i wraca po odświeżeniu; „Reset scenariusza” (lub `Alt+R`, z potwierdzeniem przy zmienionych ustawieniach) w
+  nagłówku przywraca domyślne, a „Kopiuj link” tworzy adres URL z bieżącymi parametrami.
 - Pomoc pod polami, słowniczek, pasek bieżących sum przy przewijaniu, skok z
   komunikatu walidacji do pola, kolumna „Sprawdzono” ze źródłem cen w tabeli
   modeli, znaczniki przecięć kosztów na wykresie (`data-crossovers`).
@@ -47,19 +47,17 @@ python3 -m http.server 8000
 
 Następnie otwórz <http://127.0.0.1:8000/index.html>.
 
-Wersja online: <https://workszop.github.io/aicalc/>. Strony z sekcji
-„Kalkulatory dodatkowe” pojawią się pod tym samym adresem po wdrożeniu gałęzi.
+Wersja online: <https://koszty-ai.warsztaty-ai.com/> (GitHub Pages z domeną z `CNAME`).
 
 ## Kalkulatory dodatkowe
 
 Obok kalkulatora RAG (`index.html`) są trzy strony pomocnicze. Wszystkie
-działają tak samo jak główna: bez buildu, z `file://`, z przełącznikiem PL/EN
-i z paskiem nawigacji w nagłówku. Wersje online (po wdrożeniu gałęzi, na razie
-jeszcze niedostępne):
+działają tak samo jak główna: bez buildu, z `file://`, z przełącznikiem PL/EN (`?lang=pl|en`)
+i z paskiem nawigacji w nagłówku. Wersje online:
 
-- <https://workszop.github.io/aicalc/seats.html>
-- <https://workszop.github.io/aicalc/agent.html>
-- <https://workszop.github.io/aicalc/jak-placimy.html>
+- <https://koszty-ai.warsztaty-ai.com/seats.html>
+- <https://koszty-ai.warsztaty-ai.com/agent.html>
+- <https://koszty-ai.warsztaty-ai.com/jak-placimy.html>
 
 Wspólne założenia: kwoty są szacunkami, w PLN netto (bez VAT); kurs `fx` =
 4,1325 PLN/USD (wartość wbudowana: kurs średni NBP z 2026-12-11, tabela
@@ -89,7 +87,7 @@ Wzory (miesięcznie):
   (`data-break-even-chats`), `always` – jest tańsza przy każdym użyciu (cena
   miejsca nie przekracza utrzymania czatu na osobę), `never` – nigdy nie jest
   tańsza, bo rozmowy przez API nic nie kosztują i zostaje samo `uiOps`. Gdy
-  model API nie mieści rozmowy, zdanie o progu znika z werdyktu.
+  model API nie mieści rozmowy, karta i wykres słupkowy oznaczają API jako „Niedostępne”, a zdanie o progu znika z werdyktu. Powyżej 100 osób karta GB10 wyświetla ostrzeżenie o konieczności łączenia kilku stacji i odsyła do porównania z własnym serwerem lub chmurą w kalkulatorze RAG.
 
 | Parametr | Domyślnie |
 | --- | --- |
@@ -165,10 +163,10 @@ Wzory:
   `miesięcznie / runs`, udział platformy `platform / miesięcznie`,
 - budżet (`agentBudgetRuns`): `floor((budget − platform) / perRun)`; 0, gdy
   budżet nie przekracza platformy; brak wyniku, gdy model jest niedostępny,
-- domyślnie (tryb `growing`): wejścia kroków 4 000, 5 000, …, 9 000 tokenów,
-  model GPT-6.1 Sol, 0,4685 PLN na uruchomienie, 1 237,01 PLN / mies.,
-  14 844,14 PLN / rok, zakres 728,99–2 011,36 PLN / mies., budżet 1 000 PLN
-  mieści 1 494 uruchomienia; w trybie `flat` 0,3454 PLN i 990,83 PLN / mies.,
+- domyślnie (tryb `growing`, kurs `fx` = 4,1325): wejścia kroków 4 000, 5 000, …, 9 000 tokenów,
+  model GPT-6.1 Sol, 0,5137 PLN na uruchomienie, 1 327,33 PLN / mies.,
+  15 928,00 PLN / rok, zakres 764,49–2 185,24 PLN / mies., budżet 1 000 PLN
+  mieści 1 362 uruchomienia; w trybie `flat` 0,3773 PLN i 1 054,59 PLN / mies. Gdy wybrany jest model zawsze używający rozumowania (`GPT-6 Astra`, `Claude Fable 5.1`), pod wyborem modelu pojawia się informacja o mnożniku wyjścia `×3`,
 - strona opisuje w pięciu krokach, co agent robi w jednym uruchomieniu, a
   zaraz potem tabela „Kroki jednego uruchomienia” podaje liczby (przy
   ponad 12 krokach widać kroki 1–5, „…” i ostatnie 3; suma obejmuje wszystkie).
@@ -297,23 +295,11 @@ potrzebny jest test obciążeniowy własnej konfiguracji.
 
 ## Scenariusze i cennik
 
-  przeglądarki (klucz `edulab-aicalc-scenario-v2`; scenariusze zapisane przez
-  poprzednią wersję nie są odczytywane, bo nie mają pól GB10). Zapisany
-  scenariusz jest odczytywany przy kolejnym starcie.
-  Język PL/EN jest zapisywany niezależnie; ostatnia preferencja językowa ma
-  pierwszeństwo przed językiem zapisanym w scenariuszu. Import również
-  zachowuje wybraną preferencję.
-- **Eksport JSON** i **Import JSON** pozwalają przenieść scenariusz między
-  przeglądarkami. Import jest walidowany przed zastosowaniem.
-- Limit wykorzystania i próg rekomendacji są zapisywane i eksportowane wraz
-  ze scenariuszem. Starsze pliki bez `maxUtilization` otrzymują wartość 80%,
-  a bez `smallRecommendFrom` wartość 50; ich wyniki mogą więc wymagać większej
-  liczby jednostek niż wcześniej.
-- **Reset scenariusza** przywraca ustawienia kalkulatora i od razu zapisuje
-  reset. Aktualny, zaimportowany cennik pozostaje zachowany.
-- **Cennik wbudowany** to osobny reset CSV: przywraca wyłącznie listę modeli
-  dostarczoną z aplikacją. Jeśli ma być zachowana po ponownym uruchomieniu,
-  zapisz scenariusz lokalnie.
+- **Autozapis w przeglądarce:** bieżący scenariusz i zaimportowany cennik CSV zapisują się automatycznie w `localStorage` przeglądarki (klucz `edulab-aicalc-scenario-v3`; strony pomocnicze używają `edulab-aicalc-seats-v1` i `edulab-aicalc-agent-v1`). Zapisany scenariusz jest odczytywany przy kolejnym starcie.
+  Język PL/EN jest zapisywany niezależnie (`edulab-token-cost-lang`) i ma pierwszeństwo przed językiem zapisanym w scenariuszu, a parametr `?lang=pl` lub `?lang=en` w adresie URL ma pierwszeństwo przed zapisem lokalnym na wszystkich czterech stronach.
+- **Linki do scenariusza (`Kopiuj link`):** przycisk **Kopiuj link** w nagłówku `index.html`, `seats.html` i `agent.html` zapisuje w adresie URL parametry różniące się od domyślnych (np. `?users=100&softwareOn=0`) i kopiuje gotowy link do schowka. Parametry z URL są walidowane przed zastosowaniem; błędne lub nieznane klucze są pomijane. Wartości, których nie ma w linku, są domyślne, a nie zapisane w przeglądarce odbiorcy, więc obie strony widzą te same liczby (cennik CSV i kurs domyślny nie są częścią linku). Po pierwszej zmianie ustawień parametry znikają z adresu i dalej obowiązuje autozapis.
+- **Reset scenariusza / Resetuj (`Alt+R`):** przywraca domyślne ustawienia kalkulatora i zapisuje reset (gdy ustawienia były zmienione, prosi o potwierdzenie). W `index.html` zaimportowany cennik CSV pozostaje zachowany.
+- **Cennik wbudowany** to osobny reset CSV w `index.html`: przywraca listę modeli dostarczoną z aplikacją i od razu zapisuje zmianę w przeglądarce.
 
 ## Aktualizacja cen
 
@@ -366,7 +352,7 @@ ceny, `openai/fast` podwójna, `google-ai-studio/flex`, `/priority`,
   linii, który już jest na liście, nie jest kandydatem. Claude przed 4.7 dostaje
   rodzinę `claude`, od 4.7 `claudeNew`. Kandydat bez endpointu twórcy jest pomijany; jego
   ceny pochodzą z endpointu twórcy, a źródło to
-  `https://openrouter.ai/<id>/providers`. Dodany model ma klasę `standard`, nie
+  `https://openrouter.ai/<id>/providers`. Dodany model ma klasę `standard`, zachowuje `alwaysThinks: true` dla linii zawsze używających rozumowania (`Fable`, `Astra`, `Reasoner`), nie
   ma progów ani cen poza szczytem, a w uwadze: „Cena twórcy modelu
   (z OpenRouter).” (ta sama uwaga trafia do zaktualizowanych modeli).
 - **Gemini:** Gemini 3.8 Flash jest modelem wbudowanym (0,75 / 3,75 USD, cena
@@ -451,7 +437,7 @@ nie dodaje, tylko je wypisuje. Po zapisie uruchom testy z sekcji „Weryfikacja�
 Workflow `.github/workflows/update-prices.yml` uruchamia skrypt w poniedziałki
 o 06:00 UTC (i ręcznie), uruchamia testy i jeśli coś się zmieniło, otwiera PR
 z gałęzi `bot/price-update-<data>`; opis PR to raport skryptu z pozycjami „do
-decyzji”. Nic nie trafia bezpośrednio do gałęzi głównej. Wymaga włączenia
+decyzji”. Gdy w danym tygodniu są wyłącznie pozycje „do decyzji” (zmiany `>30%`, brakujące modele albo kandydaci nowych modeli, bez automatycznego zapisu w plikach), workflow otwiera lub aktualizuje zgłoszenie (Issue) „Ceny modeli z OpenRouter – zmiany do decyzji”. Nic nie trafia bezpośrednio do gałęzi głównej. Wymaga włączenia
 w ustawieniach repozytorium: *Settings → Actions → General → Allow GitHub
 Actions to create and approve pull requests*.
 
@@ -636,7 +622,6 @@ ceny wbudowane"; the same fetch reads the USD/PLN average rate from the NBP
 API, table A, and applying it sets the rate field on every page), or in the repo with `node scripts/update-prices.mjs [--write]`
 and a weekly workflow that opens a PR (enable "Allow GitHub Actions to create
 and approve pull requests"). OpenRouter may list a third-party host's price,
-so changes above 30% (price, context or max output) are flagged and not applied by default, and a big price change flags every change of that model; long-context and
-off-peak prices are never updated. They will be online at <https://workszop.github.io/aicalc/seats.html>,
-and `agent.html` after deployment. Run all nine checks listed under
+so changes above 30% (price, context or max output) are flagged and not applied by default, and a big price change flags every change of that model (when only flagged/new/missing items appear, the weekly workflow opens or updates a review issue); long-context and
+off-peak prices are never updated. Live at <https://koszty-ai.warsztaty-ai.com/> (`seats.html`, `agent.html`, `jak-placimy.html`). Run all nine checks listed under
 "Weryfikacja"; CI runs the same commands.

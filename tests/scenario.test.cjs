@@ -11,13 +11,22 @@ const core = js.slice(js.indexOf('// CSV parser'), js.indexOf('// ─── Rend
 const csv = html.match(/<script id="csvData"[^>]*>([\s\S]*?)<\/script>/)[1];
 // The built-in list before 2026-11-06 (GPT-5.6, Claude Haiku 4.5 / Sonnet 5 / Opus 5), as an old autosave carries it.
 const oldCsv = fs.readFileSync(path.join(__dirname, 'fixtures/baseline/models.csv'), 'utf8');
-const context = vm.createContext({ console, csv, oldCsv });
+const context = vm.createContext({ console, csv, oldCsv, URLSearchParams });
 vm.runInContext(constants + core + section, context);
 vm.runInContext(`
   const original = { ...DEFAULTS, lang: 'en', models: modelsFromCsv(csv), csvText: csv, csvSource: null };
   const saved = serializeScenario(original);
   const loaded = parseScenario(JSON.stringify(saved));
   if (loaded.values.users !== DEFAULTS.users || loaded.models.length !== 11 || loaded.values.lang !== 'en' || loaded.values.maxUtilization !== DEFAULTS.maxUtilization) throw Error('round trip');
+  // Shared links: only non-default values travel, and the rest are the defaults, not the recipient's saved values.
+  const sharedQs = serializeScenarioQuery({ ...original, lang: 'pl', users: 77, softwareOn: false });
+  if (sharedQs !== '?users=77&softwareOn=0') throw Error('link query ' + sharedQs);
+  const opened = { ...original, workDays: 11, ...sharedScenario(sharedQs, original.models) };
+  if (opened.users !== 77 || opened.softwareOn !== false || opened.workDays !== DEFAULTS.workDays) throw Error('link merged with the saved scenario');
+  const defaultQs = serializeScenarioQuery({ ...original, lang: 'pl' });
+  if ({ ...original, workDays: 11, ...sharedScenario(defaultQs, original.models) }.workDays !== DEFAULTS.workDays) throw Error('a link to the defaults does not open them');
+  if (JSON.stringify(sharedScenario('?lang=en', original.models)) !== '{"lang":"en"}') throw Error('?lang must leave the scenario alone');
+  if (Object.keys(sharedScenario('?users=-5&docLang=xx&nope=1&model=missing', original.models)).length) throw Error('invalid link values accepted');
   const customized = { ...original, maxUtilization: 67 };
   const customizedSaved = serializeScenario(customized);
   if (customizedSaved.values.maxUtilization !== 67 || parseScenario(JSON.stringify(customizedSaved)).values.maxUtilization !== 67) throw Error('max utilization round trip');

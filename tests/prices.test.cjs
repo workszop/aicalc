@@ -384,4 +384,9 @@ async function fetchTests() {
   assert.equal(one.endpoints.size, 17, 'concurrency 1 still fetches everything');
 }
 
+// ─── Models that always reason keep the flag when added from the panel ───
+assert.equal(PriceSync.alwaysThinksOf('anthropic', 'claude-fable-6', SubCore.MODELS), true, 'a new Fable always reasons');
+assert.equal(PriceSync.alwaysThinksOf('openai', 'gpt-7-astra', SubCore.MODELS), true, 'a new Astra always reasons');
+assert.equal(PriceSync.alwaysThinksOf('anthropic', 'claude-haiku-6', SubCore.MODELS), false, 'Haiku does not');
+
 fetchTests().then(() => console.log('prices tests passed'), (error) => { console.error(error); process.exit(1); });

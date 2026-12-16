@@ -19,13 +19,15 @@ SubUI.addStrings({
     groupLocal: 'Lokalnie (GB10)', localCapex: 'Cena serwera (PLN)', localAmort: 'Amortyzacja (miesiące)', localPower: 'Pobór mocy (W)',
     kwh: 'Cena prądu (PLN / kWh)', localOps: 'Obsługa lokalna (PLN / mies.)', localMaxUsers: 'Osób na jeden serwer',
     optSub: 'Subskrypcja', optApi: 'API + własny czat', optLocal: 'Lokalnie (GB10)',
-    winSub: 'subskrypcja', winApi: 'API z własnym czatem', winLocal: 'lokalny serwer GB10',
-    cheapest: 'Najtańsze', perUserMonth: '{value} na osobę miesięcznie', perMonthTotal: '{value} mies.',
+    winSub: 'subskrypcja', winApi: 'API z własnym czatem', winLocal: 'lokalny serwer GB10', winLocalMany: 'lokalny klaster {units} × GB10',
+    cheapest: 'Najtańsze', seatUnavailable: 'Niedostępne', perUserMonth: '{value} na osobę miesięcznie', perMonthTotal: '{value} mies.',
     brkSub: '{users} os. × {usd} USD × kurs {fx}',
-    // {chats} always has one decimal place, and a fractional count takes the genitive singular: "312,5 rozmowy".
+    // Fractional count takes genitive singular ("312,5 rozmowy"); whole counts use brkApiWhole.
     brkApi: '{users} os. × {chats} rozmowy mies. × {perChat} + {ui} utrzymania czatu',
+    brkApiWhole: '{users} os. × {chats} {chatsWord} mies. × {perChat} + {ui} utrzymania czatu',
     brkLocal: '{units} × GB10: rata {rate}, prąd {power}, obsługa {ops}, czat {ui}',
     localNote: 'Przepustowość GB10 nie jest tu sprawdzana – sprawdź ją w kalkulatorze RAG.',
+    localOver100Warn: 'Uwaga: powyżej 100 osób ({units} × GB10) małe wdrożenie wymaga kilku stacji – w kalkulatorze RAG od 101 osób porównaj własny serwer lub chmurę GPU.',
     apiCtxOver: 'Model nie mieści tej rozmowy w oknie kontekstu.', apiOutputOver: 'Odpowiedź przekracza limit wyjścia modelu.',
     verdict: 'Przy {chats} {chatsWord} dziennie na osobę najtaniej wychodzi {winner}.',
     chatsLocOne: 'rozmowie', chatsLocFew: 'rozmowach', chatsLocMany: 'rozmowach',
@@ -35,13 +37,12 @@ SubUI.addStrings({
     breakNever: ' Subskrypcja nie wychodzi taniej niż API przy żadnym użyciu.',
     localBeatsSub: ' Lokalnie jest taniej niż subskrypcja przy tym zespole.',
     barsTitle: 'Koszt miesięczny: porównanie', barsAria: 'Wykres słupkowy kosztu miesięcznego trzech wariantów',
-    checkCards: 'Seats: karty mają liczbowe koszty', checkWin: 'Seats: dokładnie jedna karta wygrywa', checkBreak: 'Seats: próg opłacalności jest liczbą tylko wtedy, gdy istnieje',
-    checkCore: 'Seats: karty zgadzają się z rdzeniem',
     hWorkDays: 'Dni, w które zespół korzysta z czatu. Z nich wynika liczba rozmów w miesiącu.',
     hChatsPerDay: 'Średnio na osobę w dniu roboczym. Gotowe poziomy: lekko 5, średnio 15, intensywnie 40.',
-    hInTok: 'Wszystko, co model czyta w jednej rozmowie: pytanie, wcześniejsze wiadomości i wklejone pliki. 1000 tokenów to ok. 430 polskich słów.',
-    hOutTok: 'Wszystko, co model pisze w jednej rozmowie. 700 tokenów to ok. 300 polskich słów.',
+    hInTok: 'Wszystko, co model czyta w jednej rozmowie: pytanie, wcześniejsze wiadomości i wklejone pliki. 1000 tokenów bazowych to ok. 430 polskich słów (przeliczane na tokenizer modelu i język rozmów).',
+    hOutTok: 'Wszystko, co model pisze w jednej rozmowie. 700 tokenów bazowych to ok. 300 polskich słów.',
     hModel: 'Model w chmurze, z którym łączy się twój czat. Cena zależy od modelu, a modele rozumujące piszą więcej tokenów.',
+    seatReasoningNote: 'Ten model zawsze używa rozumowania: tokeny wyjścia są liczone ×3.',
     hLocalCapex: 'Jednorazowy zakup serwera AI, np. komputera z układem NVIDIA GB10.',
     hLocalAmort: 'Na ile miesięcy rozkładasz cenę serwera. 36 miesięcy to zakup podzielony na 3 lata.',
     hLocalPower: 'Średni pobór prądu. Kalkulator zakłada, że serwer działa całą dobę.',
@@ -51,7 +52,7 @@ SubUI.addStrings({
     optWhat: 'Co to jest', optPay: 'Za co płacisz', optCare: 'O co musisz zadbać', optWhen: 'Kiedy się opłaca',
     optSubWhat: 'Każda osoba dostaje konto w gotowej aplikacji dostawcy, np. ChatGPT Business, Microsoft 365 Copilot albo Claude Team. Działa od razu w przeglądarce i na telefonie.',
     optSubPay: 'Stałą kwotę miesięcznie za każdą osobę, niezależnie od tego, ile korzysta. Ceny są w USD, kalkulator przelicza je po kursie.',
-    optSubCare: 'Prawie o nic: model, aplikacją i aktualizacjami zajmuje się dostawca. Ty zarządzasz kontami i zasadami korzystania.',
+    optSubCare: 'Prawie o nic: modelem, aplikacją i aktualizacjami zajmuje się dostawca. Ty zarządzasz kontami i zasadami korzystania.',
     optSubWhen: 'Gdy ludzie korzystają często i nikt nie chce niczego utrzymywać. Przy rzadkim użyciu płacisz za konta, które stoją bezczynnie.',
     optApiWhat: 'Firma ma własną aplikację czatu, np. Open WebUI albo LibreChat, połączoną przez API z modelem w chmurze.',
     optApiPay: 'Za tokeny: każda rozmowa kosztuje tyle, ile tekstu model przeczyta i napisze. Do tego stały koszt utrzymania czatu.',
@@ -61,6 +62,8 @@ SubUI.addStrings({
     optLocalPay: 'Zakup serwera rozłożony na raty, prąd, obsługę i utrzymanie czatu. Koszt nie zależy od liczby rozmów, ale jeden serwer obsłuży ograniczoną liczbę osób.',
     optLocalCare: 'Sprzęt, model, aktualizacje i bezpieczeństwo, więc potrzebna jest osoba techniczna. Otwarte modele, które mieszczą się na GB10, są zwykle słabsze od najlepszych modeli w chmurze.',
     optLocalWhen: 'Gdy dane nie mogą trafić do chmury albo gdy zespół korzysta dużo i równo przez cały miesiąc.',
+    checkCards: 'Seats: karty mają liczbowe koszty', checkWin: 'Seats: dokładnie jedna karta wygrywa', checkBreak: 'Seats: próg opłacalności jest liczbą tylko wtedy, gdy istnieje',
+    checkCore: 'Seats: karty zgadzają się z rdzeniem',
   },
   en: {
     seatsPageTitle: 'Seats vs API vs local',
@@ -75,12 +78,14 @@ SubUI.addStrings({
     groupLocal: 'Local (GB10)', localCapex: 'Server price (PLN)', localAmort: 'Amortisation (months)', localPower: 'Power draw (W)',
     kwh: 'Electricity price (PLN / kWh)', localOps: 'Local upkeep (PLN / month)', localMaxUsers: 'People per server',
     optSub: 'Seats', optApi: 'API + own chat', optLocal: 'Local (GB10)',
-    winSub: 'seats', winApi: 'the API with your own chat', winLocal: 'a local GB10 box',
-    cheapest: 'Cheapest', perUserMonth: '{value} / person / month', perMonthTotal: '{value} / month',
+    winSub: 'seats', winApi: 'the API with your own chat', winLocal: 'a local GB10 box', winLocalMany: '{units} local GB10 boxes',
+    cheapest: 'Cheapest', seatUnavailable: 'Unavailable', perUserMonth: '{value} / person / month', perMonthTotal: '{value} / month',
     brkSub: '{users} people × {usd} USD × rate {fx}',
     brkApi: '{users} people × {chats} chats/month × {perChat} + {ui} chat upkeep',
+    brkApiWhole: '{users} people × {chats} {chatsWord}/month × {perChat} + {ui} chat upkeep',
     brkLocal: '{units} × GB10: instalment {rate}, power {power}, upkeep {ops}, chat {ui}',
     localNote: 'GB10 throughput is not checked here – check it in the RAG calculator.',
+    localOver100Warn: 'Note: above 100 people ({units} × GB10) a small deployment requires multiple boxes – in the RAG calculator, from 101 users compare an own server or cloud GPU.',
     apiCtxOver: 'The model cannot fit this chat in its context window.', apiOutputOver: 'The reply exceeds the model output limit.',
     verdict: 'At {chats} {chatsWord} per person per day, {winner} is the cheapest.',
     chatsLocOne: 'chat', chatsLocFew: 'chats', chatsLocMany: 'chats',
@@ -90,13 +95,12 @@ SubUI.addStrings({
     breakNever: ' A subscription is never cheaper than the API.',
     localBeatsSub: ' Local hosting is cheaper than the subscription for this team.',
     barsTitle: 'Monthly cost: comparison', barsAria: 'Bar chart of the monthly cost of the three options',
-    checkCards: 'Seats: cards carry numeric costs', checkWin: 'Seats: exactly one card wins', checkBreak: 'Seats: break-even is a number only when one exists',
-    checkCore: 'Seats: cards match the core',
     hWorkDays: 'Days on which the team uses the chat. They set the number of chats per month.',
     hChatsPerDay: 'Average per person per working day. Presets: light 5, medium 15, heavy 40.',
-    hInTok: 'Everything the model reads in one chat: the question, earlier messages and pasted files. 1000 tokens is about 430 Polish words.',
-    hOutTok: 'Everything the model writes in one chat. 700 tokens is about 300 Polish words.',
+    hInTok: 'Everything the model reads in one chat: the question, earlier messages and pasted files. 1000 baseline tokens equal ~430 Polish words (~490 English words; converted for the selected model and chat language).',
+    hOutTok: 'Everything the model writes in one chat. 700 baseline tokens equal ~300 Polish words (~340 English words).',
     hModel: 'The cloud model your chat connects to. The price depends on the model, and reasoning models write more tokens.',
+    seatReasoningNote: 'This model always uses reasoning: output tokens are billed ×3.',
     hLocalCapex: 'A one-off purchase of an AI server, e.g. a computer with an NVIDIA GB10 chip.',
     hLocalAmort: 'Over how many months you spread the server price. 36 months spreads the purchase over 3 years.',
     hLocalPower: 'Average power draw. The calculator assumes the server runs around the clock.',
@@ -116,6 +120,8 @@ SubUI.addStrings({
     optLocalPay: 'The server purchase spread into instalments, electricity, upkeep and the chat app. The cost does not depend on the number of chats, but one server serves a limited number of people.',
     optLocalCare: 'Hardware, the model, updates and security, so you need a technical person. Open models that fit on a GB10 are usually weaker than the best cloud models.',
     optLocalWhen: 'When data must not go to the cloud, or when the team uses it a lot and evenly through the month.',
+    checkCards: 'Seats: cards carry numeric costs', checkWin: 'Seats: exactly one card wins', checkBreak: 'Seats: break-even is a number only when one exists',
+    checkCore: 'Seats: cards match the core',
   },
 });
 
@@ -129,6 +135,7 @@ const state = SubUI.restore(LS_KEY, SCHEMAS, MODELS);
 // An NBP rate accepted in the "Ceny modeli" panel of another page replaces this page's rate once.
 const takenFx = PriceUI.takeFx('seats');
 if (takenFx !== null) { state.fx = takenFx; SubUI.persist(LS_KEY, state); }
+Object.assign(state, SubCore.sharedState(SCHEMAS, location.search, MODELS));
 let fields = null;
 let results = null;
 
@@ -156,7 +163,10 @@ function optionText(id) { return t({ sub: 'optSub', api: 'optApi', local: 'optLo
 function breakdown(id, s, r) {
   const chats = s.chatsPerDay * s.workDays / 12;
   if (id === 'sub') return t('brkSub', { users: SubUI.fmtNum(s.users), usd: SubUI.fmtNum(r.plan.usd, 2), fx: SubUI.fmtRate(s.fx) });
-  if (id === 'api') return t('brkApi', { users: SubUI.fmtNum(s.users), chats: SubUI.fmtNum(chats, 1), perChat: SubUI.money(r.api.perChat, 3), ui: SubUI.money(s.uiOps) });
+  if (id === 'api') {
+    if (Number.isInteger(chats)) return t('brkApiWhole', { users: SubUI.fmtNum(s.users), chats: SubUI.fmtNum(chats, 0), chatsWord: chatsWord(chats, 'Gen'), perChat: SubUI.money(r.api.perChat, 3), ui: SubUI.money(s.uiOps) });
+    return t('brkApi', { users: SubUI.fmtNum(s.users), chats: SubUI.fmtNum(chats, 1), perChat: SubUI.money(r.api.perChat, 3), ui: SubUI.money(s.uiOps) });
+  }
   return t('brkLocal', {
     units: SubUI.fmtNum(r.local.units),
     rate: SubUI.money(r.local.units * s.localCapex / s.localAmort),
@@ -164,17 +174,19 @@ function breakdown(id, s, r) {
     ops: SubUI.money(s.localOps), ui: SubUI.money(s.uiOps),
   });
 }
+
 function pageChecks() {
   const r = compute(state);
   const cards = [...seatCards.querySelectorAll('[data-option]')];
   const numeric = (v) => v !== '' && Number.isFinite(Number(v));
+  const out = (c) => c.dataset.eligible === 'false';
   const be = seatCards.dataset.breakEvenChats;
   const kind = seatCards.dataset.breakEvenKind;
   return [
-    { name: t('checkCards'), pass: cards.length === 3 && cards.every((c) => numeric(c.dataset.monthly) && numeric(c.dataset.perUser)) },
+    { name: t('checkCards'), pass: cards.length === 3 && cards.every((c) => (out(c) ? c.dataset.monthly === '' && c.dataset.perUser === '' : numeric(c.dataset.monthly) && numeric(c.dataset.perUser))) },
     { name: t('checkWin'), pass: cards.filter((c) => c.dataset.win === 'true').length === 1 },
     { name: t('checkBreak'), pass: kind === r.breakEven.kind && (kind === 'from' ? numeric(be) : be === '') },
-    { name: t('checkCore'), pass: cards.every((c) => c.dataset.monthly === SubUI.dataNum(r[c.dataset.option].monthly)) && seatCards.querySelector('[data-win="true"]').dataset.option === r.winner },
+    { name: t('checkCore'), pass: cards.every((c) => out(c) || c.dataset.monthly === SubUI.dataNum(r[c.dataset.option].monthly)) && seatCards.querySelector('[data-win="true"]').dataset.option === r.winner },
   ];
 }
 
@@ -198,38 +210,63 @@ function renderCards(r) {
   seatCards.dataset.breakEvenKind = r.breakEven.kind;
   seatCards.replaceChildren(...OPTIONS.map((id) => {
     const o = r[id];
+    const eligible = id !== 'api' || o.eligible;
     const win = r.winner === id;
-    const card = SubUI.el('article', { class: 'card seat-card', 'data-option': id, 'data-monthly': SubUI.dataNum(o.monthly), 'data-per-user': SubUI.dataNum(o.perUser) });
-    if (win) { card.dataset.win = 'true'; card.dataset.accent = 'seats'; }
+    const card = SubUI.el('article', {
+      class: 'card seat-card',
+      'data-option': id,
+      'data-monthly': eligible ? SubUI.dataNum(o.monthly) : '',
+      'data-per-user': eligible ? SubUI.dataNum(o.perUser) : '',
+    });
+    if (win) { card.dataset.win = 'true'; card.dataset.accent = 'win'; }
     if (id === 'api') card.dataset.eligible = String(o.eligible);
     const head = SubUI.el('div', { class: 'card-head' }, '');
     head.append(SubUI.el('h2', { class: 'sec-title' }, optionText(id)));
     if (win) head.append(SubUI.el('span', { class: 'edu-chip chip-win' }, t('cheapest')));
-    card.append(head,
-      SubUI.el('p', { class: 'seat-monthly' }, t('perMonthTotal', { value: SubUI.money(o.monthly) })),
-      SubUI.el('p', { class: 'seat-peruser' }, t('perUserMonth', { value: SubUI.money(o.perUser) })),
-      SubUI.el('p', { class: 'hint' }, breakdown(id, state, r)));
-    if (id === 'api' && !o.eligible) card.append(SubUI.el('p', { class: 'hint seat-warn' }, t(o.reason === 'ctxOver' ? 'apiCtxOver' : 'apiOutputOver')));
-    if (id === 'local') card.append(SubUI.el('p', { class: 'hint' }, t('localNote')));
+    if (eligible) {
+      card.append(head,
+        SubUI.el('p', { class: 'seat-monthly' }, t('perMonthTotal', { value: SubUI.money(o.monthly) })),
+        SubUI.el('p', { class: 'seat-peruser' }, t('perUserMonth', { value: SubUI.money(o.perUser) })),
+        SubUI.el('p', { class: 'hint' }, breakdown(id, state, r)));
+    } else {
+      card.append(head,
+        SubUI.el('p', { class: 'seat-monthly' }, t('seatUnavailable')),
+        SubUI.el('p', { class: 'hint seat-warn' }, t(o.reason === 'ctxOver' ? 'apiCtxOver' : 'apiOutputOver')));
+    }
+    if (id === 'local') {
+      if (state.users > 100) card.append(SubUI.el('p', { class: 'hint seat-warn', 'data-warn': 'over100' }, t('localOver100Warn', { units: SubUI.fmtNum(r.local.units) })));
+      card.append(SubUI.el('p', { class: 'hint' }, t('localNote')));
+    }
     return card;
   }));
 }
 function renderBars(r) {
-  const max = Math.max(...OPTIONS.map((id) => r[id].monthly), 0);
+  const eligibleIds = OPTIONS.filter((id) => id !== 'api' || r.api.eligible);
+  const max = Math.max(...eligibleIds.map((id) => r[id].monthly), 0);
   seatBars.replaceChildren(...OPTIONS.map((id) => {
+    const eligible = id !== 'api' || r.api.eligible;
+    const row = SubUI.el('div', { class: 'seat-bar-row', 'data-bar': id });
+    if (r.winner === id) row.dataset.win = 'true';
+    const track = SubUI.el('span', { class: 'seat-bar-track' }, '');
+    if (!eligible) {
+      row.dataset.unavailable = 'true';
+      row.append(SubUI.el('span', { class: 'seat-bar-label' }, optionText(id)), track,
+        SubUI.el('span', { class: 'edu-chip chip-warn seat-bar-unavail' }, t('seatUnavailable')));
+      return row;
+    }
     const share = max > 0 ? r[id].monthly / max * 100 : 0;
     const fill = SubUI.el('span', { class: 'seat-bar-fill' });
     fill.style.width = share.toFixed(1) + '%';
-    const row = SubUI.el('div', { class: 'seat-bar-row', 'data-bar': id });
-    if (r.winner === id) row.dataset.win = 'true';
-    row.append(SubUI.el('span', { class: 'seat-bar-label' }, optionText(id)),
-      SubUI.el('span', { class: 'seat-bar-track' }, ''), SubUI.el('b', { class: 'seat-bar-value' }, SubUI.money(r[id].monthly)));
-    row.querySelector('.seat-bar-track').append(fill);
+    track.append(fill);
+    row.append(SubUI.el('span', { class: 'seat-bar-label' }, optionText(id)), track,
+      SubUI.el('b', { class: 'seat-bar-value' }, SubUI.money(r[id].monthly)));
     return row;
   }));
 }
 function renderVerdict(r) {
-  const winner = t({ sub: 'winSub', api: 'winApi', local: 'winLocal' }[r.winner]);
+  const winner = r.winner === 'local' && r.local.units > 1
+    ? t('winLocalMany', { units: SubUI.fmtNum(r.local.units) })
+    : t({ sub: 'winSub', api: 'winApi', local: 'winLocal' }[r.winner]);
   let text = t('verdict', { chats: SubUI.fmtNum(state.chatsPerDay), chatsWord: chatsWord(state.chatsPerDay, 'Loc'), winner });
   // The break-even compares seats with the API only, so it is dropped when the API option is out.
   if (r.api.eligible) {
@@ -245,6 +282,8 @@ function renderVerdict(r) {
 function render() {
   results = compute(state);
   renderPlan(results);
+  const modelHint = document.getElementById('h-model');
+  if (modelHint) modelHint.textContent = t('hModel') + (results.model.alwaysThinks ? ' ' + t('seatReasoningNote') : '');
   presets.querySelectorAll('[data-preset]').forEach((b) => {
     const on = Number(b.dataset.preset) === state.chatsPerDay;
     b.classList.toggle('active', on);
@@ -258,7 +297,7 @@ function render() {
 // ─── Listeners ───
 function onChange() {
   render();
-  SubUI.persist(LS_KEY, state);
+  if (SubUI.persist(LS_KEY, state)) SubUI.dropSharedQuery();
 }
 function reset() {
   Object.assign(state, SubCore.defaultsOf(...SCHEMAS));
@@ -279,8 +318,9 @@ document.body.dataset.page = 'seats';
 // Labels are filled in renderPlan, so they follow the language.
 SubUI.fillSelect(planSelect, SEAT_PLANS.map((p) => ({ value: p.id, label: p.name })).concat({ value: 'custom', label: t('planCustom') }));
 SubUI.fillSelect(modelSelect, MODELS.map((m) => ({ value: m.name, label: m.name })));
-SubUI.renderNav('seats', { onReset: reset });
+SubUI.renderNav('seats', { onReset: reset, isDirty: () => !SubCore.isDefaultState(SCHEMAS, state) });
 PriceUI.mountSubPage({ page: 'seats', models: MODELS, builtin: BUILTIN_MODELS, modelSelect, state, defaultModel: SEAT_FIELDS.model.def, sync: () => fields.sync(), onChange });
+SubUI.mountShare({ buildQuery: () => SubCore.serializeQueryState(SCHEMAS, state, { lang: SubUI.getLang(), keepSearch: location.search }) });
 renderPlan(compute(state));
 fields = SubUI.bindFields(settingsPanel, SCHEMAS, state, onChange, { isActive });
 render();

@@ -18,6 +18,8 @@ const T = {
     navLabel: 'Kalkulatory', navPay: 'Jak płacimy za AI?', navRag: 'Asystent RAG', navSeats: 'Subskrypcje vs API', navAgent: 'Agent / automatyzacja',
     langGroup: 'Język / Language', settingsTitle: 'Ustawienia', settingsDone: 'Gotowe', closeSettings: 'Zamknij ustawienia',
     reset: 'Resetuj', resetDone: 'Przywrócono wartości domyślne.',
+    resetConfirm: 'Przywrócić wartości domyślne? Wprowadzone zmiany zostaną utracone.',
+    shareLink: 'Kopiuj link', shareCopied: 'Skopiowano link', shareAnnounce: 'Skopiowano link do scenariusza.',
     shortcuts: 'Skróty: Alt+R resetuje stronę · L zmienia język · Esc zamyka ustawienia',
     estimateNote: 'Kwoty netto w PLN, bez VAT. To szacunki, nie oferta.',
     invalidNote: 'Popraw zaznaczone pola – wyniki wrócą, gdy wartości będą poprawne.',
@@ -31,6 +33,8 @@ const T = {
     navLabel: 'Calculators', navPay: 'How we pay for AI', navRag: 'RAG assistant', navSeats: 'Seats vs API', navAgent: 'Agent / automation',
     langGroup: 'Język / Language', settingsTitle: 'Settings', settingsDone: 'Done', closeSettings: 'Close settings',
     reset: 'Reset', resetDone: 'Defaults restored.',
+    resetConfirm: 'Restore default settings? Your changes will be lost.',
+    shareLink: 'Copy link', shareCopied: 'Link copied', shareAnnounce: 'Scenario link copied.',
     shortcuts: 'Shortcuts: Alt+R resets the page · L switches language · Esc closes settings',
     estimateNote: 'Net amounts in PLN, excluding VAT. These are estimates, not quotes.',
     invalidNote: 'Fix the highlighted fields – the results come back once the values are valid.',
@@ -44,8 +48,13 @@ const T = {
 // ─── State ───
 let lang = 'pl';
 try { const stored = globalThis.localStorage && globalThis.localStorage.getItem(LS_LANG); if (stored === 'pl' || stored === 'en') lang = stored; } catch (_) {}
+try {
+  const q = globalThis.location && globalThis.location.search ? new URLSearchParams(globalThis.location.search).get('lang') : null;
+  if (q === 'pl' || q === 'en') lang = q;
+} catch (_) {}
 const langListeners = [];
 let resetHandler = null;
+let resetGuard = null;
 const drawer = { open: false, media: null };
 
 // ─── DOM refs ───
@@ -115,6 +124,7 @@ function setLang(next) {
   if (next !== 'pl' && next !== 'en') return;
   lang = next;
   try { localStorage.setItem(LS_LANG, next); } catch (_) {}
+  dropLangQuery();
   applyI18n();
   langListeners.forEach((fn) => fn(next));
 }
@@ -130,7 +140,7 @@ function addStrings(strings) {
   Object.assign(T.pl, strings.pl);
   Object.assign(T.en, strings.en);
 }
-function onReset(fn) { resetHandler = fn; }
+function onReset(fn, isDirty) { resetHandler = fn; resetGuard = isDirty || null; }
 
 // ─── Fields ───
 function errorText(code, min, max) {
@@ -205,7 +215,14 @@ function bindFields(root, schemas, state, onChange, opts = {}) {
   };
   entries.forEach((e) => {
     if (e.kind === 'seg') e.node.addEventListener('click', (ev) => { const b = ev.target.closest('button[data-value]'); if (b && e.node.contains(b)) commit(e, b); });
-    else e.node.addEventListener(e.kind === 'number' ? 'input' : 'change', () => commit(e));
+    else {
+      e.node.addEventListener(e.kind === 'number' ? 'input' : 'change', () => commit(e));
+      if (e.kind === 'number') e.node.addEventListener('paste', (ev) => {
+        const raw = ((ev.clipboardData && ev.clipboardData.getData('text')) || '').trim();
+        const norm = raw.replace(/[\s\u00a0]+/g, '').replace(',', '.');
+        if (norm !== raw && /^[+-]?(?:(?:\d+(?:\.\d*)?)|(?:\.\d+))$/.test(norm)) { ev.preventDefault(); e.node.value = norm; commit(e); }
+      });
+    }
   });
   function sync() { invalid.clear(); entries.forEach((e) => { markValid(e); write(e); }); syncBody(); }
   sync();
@@ -227,12 +244,12 @@ function restore(key, schemas, models) {
 
 // ─── Render: nav and drawer ───
 function renderNav(current, opts = {}) {
-  if (opts.onReset) onReset(opts.onReset);
+  if (opts.onReset) onReset(opts.onReset, opts.isDirty);
   let header = document.querySelector('header.edu-header');
   if (!header) { header = el('header', { class: 'edu-header' }); document.body.prepend(header); }
   const inner = el('div', { class: 'edu-header-inner' });
-  const brand = el('a', { class: 'edu-brand', href: 'index.html' });
-  brand.append(el('img', { class: 'edu-logo', alt: 'edulab', src: 'assets/edulab-logo.png', width: '64', height: '64' }), el('span', { class: 'edu-wordmark' }, 'edulab'));
+  const brand = el('a', { class: 'edu-brand', href: 'index.html', 'aria-label': 'edulab' });
+  brand.append(el('img', { class: 'edu-logo', alt: '', src: 'assets/edulab-logo.png', width: '64', height: '64' }), el('span', { class: 'edu-wordmark', 'aria-hidden': 'true' }, 'edulab'));
   const nav = el('nav', { class: 'sub-nav', 'data-t-aria': 'navLabel' });
   NAV_PAGES.forEach((p) => {
     const a = el('a', { href: p.href, 'data-nav': p.id, 'data-t': p.key });
@@ -256,8 +273,74 @@ function renderNav(current, opts = {}) {
   return header;
 }
 function runReset() {
-  if (resetHandler) resetHandler();
+  if (!resetHandler) return;
+  const dirty = (resetGuard ? resetGuard() : false) || Boolean(document.body && document.body.dataset.state === 'invalid');
+  if (dirty && typeof globalThis.confirm === 'function' && !globalThis.confirm(t('resetConfirm'))) return;
+  resetHandler();
+  try { if (globalThis.history && globalThis.location) globalThis.history.replaceState(null, '', globalThis.location.pathname); } catch (_) {}
   announce(t('resetDone'));
+}
+
+function copyText(text) {
+  if (globalThis.navigator && globalThis.navigator.clipboard && typeof globalThis.navigator.clipboard.writeText === 'function') {
+    return globalThis.navigator.clipboard.writeText(text).catch(() => fallbackCopy(text));
+  }
+  return Promise.resolve(fallbackCopy(text));
+}
+function fallbackCopy(text) {
+  try {
+    const ta = el('textarea', { readonly: '', style: 'position:fixed;opacity:0;pointer-events:none' });
+    ta.value = text;
+    document.body.append(ta);
+    ta.select();
+    document.execCommand('copy');
+    ta.remove();
+  } catch (_) {}
+}
+// A shared link holds only until the first edit: from then on the autosave is the newer copy, and leaving the
+// parameters in the address would bring the old values back on reload. lang stays until the language is switched.
+function dropSharedQuery(keep = ['lang', 'verify', 'pricesUrl']) {
+  try {
+    const cur = new URLSearchParams(globalThis.location.search);
+    const extra = [...cur.keys()].filter((k) => !keep.includes(k));
+    if (!extra.length) return;
+    extra.forEach((k) => cur.delete(k));
+    const qs = cur.toString();
+    globalThis.history.replaceState(null, '', globalThis.location.pathname + (qs ? '?' + qs : ''));
+  } catch (_) {}
+}
+function dropLangQuery() {
+  try {
+    const cur = new URLSearchParams(globalThis.location.search);
+    if (!cur.has('lang')) return;
+    cur.delete('lang');
+    const qs = cur.toString();
+    globalThis.history.replaceState(null, '', globalThis.location.pathname + (qs ? '?' + qs : ''));
+  } catch (_) {}
+}
+function mountShare(opts) {
+  const after = opts.after || $('pricesBtn') || $('resetBtn');
+  if (!after) return null;
+  const btn = el('button', { type: 'button', class: 'ghost-btn', id: 'shareBtn', 'data-t': 'shareLink' }, t('shareLink'));
+  after.after(btn);
+  let timer = null;
+  btn.addEventListener('click', () => {
+    const qs = opts.buildQuery();
+    const base = globalThis.location.origin && globalThis.location.origin !== 'null'
+      ? globalThis.location.origin + globalThis.location.pathname
+      : globalThis.location.href.split('?')[0].split('#')[0];
+    const url = base + qs;
+    try { globalThis.history.replaceState(null, '', globalThis.location.pathname + qs); } catch (_) {}
+    btn.dataset.copied = 'true';
+    btn.dataset.url = url;
+    btn.textContent = t('shareCopied');
+    clearTimeout(timer);
+    timer = setTimeout(() => { delete btn.dataset.copied; btn.textContent = t('shareLink'); }, 1800);
+    copyText(url);
+    announce(t('shareAnnounce'));
+  });
+  onLangChange(() => { btn.textContent = t(btn.dataset.copied === 'true' ? 'shareCopied' : 'shareLink'); });
+  return btn;
 }
 function initDrawer() {
   const panel = $('settingsPanel');
@@ -335,6 +418,6 @@ globalThis.SubUI = {
   T, LS_LANG, NAV_PAGES, t, addStrings, getLang, setLang, onLangChange, onReset, applyI18n,
   money, moneyShort, fmtNum, fmtRate, plural, dataNum, el, svgEl, announce, isVerify,
   bindFields, fillSelect, persist, restore,
-  renderNav, setDrawer, runChecks,
+  renderNav, mountShare, dropSharedQuery, setDrawer, runChecks,
 };
 })();

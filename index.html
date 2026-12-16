@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" type="image/png" sizes="256x256" href="assets/favicon.png">
-<title>Kalkulator kosztów AI – API, chmura, własny serwer</title>
+<title>Kalkulator kosztów AI – API, chmura, własny serwer, Dell GB10</title>
+<meta name="description" content="Kalkulator edukacyjny kosztów asystenta RAG: płatne API modelu, GPU w chmurze, własny serwer i małe wdrożenie Dell GB10.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&family=Roboto+Mono:wght@400;500&display=swap">
@@ -177,6 +178,8 @@ body { margin: 0; padding: 0; height: 100dvh; overflow: hidden; }
 .edu-header { position: sticky; top: 0; z-index: 50; width: 100%; background: var(--header-bg);
   border-bottom: 1px solid var(--line-2); }
 .edu-header-inner { height: var(--header-height); padding: 0 var(--sp-6); display: flex; align-items: center; gap: 12px; }
+.edu-brand { display: inline-flex; align-items: center; gap: 12px; text-decoration: none; flex: none; border-radius: var(--r-sm); }
+.edu-brand:focus-visible { outline: 3px solid var(--transparent); box-shadow: var(--focus-ring); }
 .edu-logo { width: 64px; height: 64px; display: block; margin-right: -6px; }
 .edu-wordmark { font-family: var(--font-display); font-weight: 700; font-size: var(--wordmark-size); letter-spacing: -.02em; color: var(--ink); }
 .header-spacer { flex: 1; }
@@ -243,8 +246,9 @@ section { margin-bottom: var(--sp-8); }
 .chip-win { background: var(--success-chip); color: var(--success-chip-ink); }
 .chip-warn { background: var(--red-soft); color: var(--red-ink); }
 .chip-mini { background: var(--paper-3); color: var(--ink); }
-.chip-standard { background: var(--blue-soft); color: var(--blue-ink); }
-.chip-frontier { background: var(--ink); color: var(--paper); }
+#modelTable td.act { white-space: nowrap; }
+.pick-btn { padding: 5px 12px; font-size: var(--small-size); }
+.chip-current { background: var(--ink); color: var(--paper); }
 .chip-rec { background: var(--blue-soft); color: var(--blue-ink); }
 .option.recommended { border-color: var(--blue); outline: 2px solid var(--blue); outline-offset: -1px; }
 .opt-capacity { margin-top: var(--sp-3); padding-top: var(--sp-2); border-top: 1px solid var(--line); }
@@ -330,10 +334,14 @@ button.link { background: none; border: 0; padding: 0; font: inherit; color: inh
 #app[data-state="invalid"] .opt-total,
 #app[data-state="invalid"] .opt-lines,
 #app[data-state="invalid"] #modelNote,
+#app[data-state="invalid"] #verdict,
+#app[data-state="invalid"] .results-context,
 #app[data-state="invalid"] #bars,
 #app[data-state="invalid"] #answers,
 #app[data-state="invalid"] #chartTime,
 #app[data-state="invalid"] #legendTime,
+#app[data-state="invalid"] #crossList,
+#app[data-state="invalid"] details.data-table,
 #app[data-state="invalid"] #tableTime { display: none; }
 input[aria-invalid="true"], select[aria-invalid="true"] {
   border-color: var(--red);
@@ -377,8 +385,8 @@ progress#fileProgress { accent-color: var(--yellow); }
 .bars { display: flex; flex-direction: column; gap: var(--sp-3); margin: var(--sp-3) 0 var(--sp-5); }
 .bar-row { display: grid; grid-template-columns: minmax(90px, 34%) 1fr auto; align-items: center; gap: 10px; font-size: var(--body-sm); }
 .bar-label { color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.bar-track { height: 14px; }
-.bar-fill { height: 100%; border-radius: 0 4px 4px 0; transition: width .25s ease-out; }
+.bar-track { height: 14px; background: var(--paper-3); border-radius: var(--r-xs); overflow: hidden; }
+.bar-fill { height: 100%; border-radius: var(--r-xs); box-sizing: border-box; transition: width .25s ease-out; }
 .bar-value { font-family: var(--font-mono); font-weight: 500; color: var(--ink); white-space: nowrap; }
 .answers { list-style: none; margin: 0; padding: 0; }
 .answers li { display: block; padding: 9px 0; border-top: 1px dashed var(--line); font-size: var(--body-sm); color: var(--ink-2); }
@@ -435,8 +443,8 @@ button.link { background: none; border: 0; padding: 0; font: inherit; color: inh
 .settings-body details.settings-section > summary .sum-meta { display: block; flex: 1 1 100%; order: 4; font-weight: 500; font-size: var(--tiny-size); color: var(--ink-3); margin: 2px 0 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .settings-body details.settings-section[open] > summary .sum-meta { display: none; }
 .settings-body details[data-accent] { border: 1.5px solid var(--accent, var(--line-2)); }
-.settings-body details[data-accent="api"] { --accent: var(--blue); }
-.settings-body details[data-accent="cloud"] { --accent: var(--green); }
+.settings-body details[data-accent="api"] { --accent: var(--green); }
+.settings-body details[data-accent="cloud"] { --accent: var(--blue); }
 .settings-body details[data-accent="small"] { --accent: var(--play-berry); }
 .settings-body details[data-accent="own"] { --accent: var(--play-grape); }
 .settings-body details[data-accent][open] > summary { background: color-mix(in srgb, var(--accent) 9%, var(--surface)); }
@@ -457,7 +465,7 @@ button.link { background: none; border: 0; padding: 0; font: inherit; color: inh
 .ticker[hidden] { display: none; }
 .ticker span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .ticker span::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--dot, var(--ink-3)); }
-.ticker span[data-path="api"] { --dot: var(--blue); } .ticker span[data-path="cloud"] { --dot: var(--green); }
+.ticker span[data-path="api"] { --dot: var(--green); } .ticker span[data-path="cloud"] { --dot: var(--blue); }
 .ticker span[data-path="small"] { --dot: var(--play-berry); } .ticker span[data-path="own"] { --dot: var(--play-grape); }
 .ticker b { font-family: var(--font-mono); font-weight: 500; color: var(--ink); }
 td.src { white-space: nowrap; color: var(--ink-3); font-size: var(--small-size); }
@@ -504,7 +512,9 @@ details.settings-section[open] { padding-bottom: var(--sp-4); }
 #options { gap: var(--sp-4); }
 #options .card-body { padding: var(--sp-4); }
 #options .card-foot { padding: 2px var(--sp-4); }
-#options .card-head { flex-wrap: wrap; gap: var(--sp-2); padding: 12px var(--sp-4); }
+#options .card-head { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; align-items: center; gap: var(--sp-2); padding: 12px var(--sp-4); }
+#options .card-head h3 { min-width: 0; }
+#options .card-head .chip-slot:empty { display: none; }
 #options .opt-total { flex-wrap: wrap; }
 #options .opt-lines { margin-bottom: 0; padding: var(--sp-2) var(--sp-3); }
 #options .line { padding: 4px 0; gap: var(--sp-2); }
@@ -523,7 +533,15 @@ summary:focus-visible, #resultsPanel:focus-visible { outline: 3px solid transpar
   #resultsPanel .two-col { grid-template-columns: minmax(0, 1fr); }
   #options { gap: var(--sp-2); }
   #options .card-head, #options .card-body { padding-left: var(--sp-3); padding-right: var(--sp-3); }
-  #options .card-head .chip-slot { margin-left: 0; }
+  #options .card-head .chip-slot { margin-left: 0; grid-column: 2 / -1; justify-self: start; }
+}
+/* Compact header: the nav, the buttons and PL/EN share one row on ordinary laptop widths. */
+@media (min-width: 769px) and (max-width: 1500px) {
+  .edu-header-inner { gap: 8px; }
+  .sub-nav { margin-left: 0; gap: 0; }
+  .sub-nav a { font-size: var(--small-size); padding: 6px 8px; }
+  .edu-header .ghost-btn, .edu-header .edu-seg button { font-size: var(--small-size); padding: 7px 10px; }
+  .edu-header .ghost-btn, .edu-header .edu-seg { flex-shrink: 0; flex-wrap: nowrap; white-space: nowrap; }
 }
 @media (min-width: 769px) and (max-width: 1200px) {
   .edu-header .edu-wordmark { display: none; }
@@ -538,16 +556,19 @@ summary:focus-visible, #resultsPanel:focus-visible { outline: 3px solid transpar
   .edu-header { flex: none; }
   main { display: block; padding: 0; flex: 1; min-height: 0; height: auto; }
   .edu-header-inner { height: auto; padding: var(--sp-2) var(--sp-3); gap: var(--sp-2); flex-wrap: wrap; align-content: center; }
-  /* Second row: the nav is one horizontally scrollable strip, the language switch sits at its end. */
-  /* The basis leaves room for the PL/EN switch only, so the strip never fits on the first row. */
-  .sub-nav { order: 10; flex: 1 1 calc(100% - 96px); min-width: 0; margin: 0; gap: 2px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; }
+  /* Second row: the nav wraps cleanly across lines so every calculator link is visible and unclipped. */
+  .sub-nav { order: 10; flex: 1 1 100%; min-width: 0; margin: 0; gap: 2px; flex-wrap: wrap; }
   .sub-nav a { font-size: var(--small-size); padding: 5px 9px; }
-  .edu-header .edu-seg { order: 11; flex: none; flex-wrap: nowrap; }
+  /* First row: logo, share, language, settings; the other buttons follow on the second. */
+  .edu-header .header-spacer { order: 1; }
+  .edu-header #shareBtn { order: 2; }
+  .edu-header .edu-seg { order: 3; flex-wrap: nowrap; }
+  .edu-header #settingsToggle { order: 4; }
+  .edu-header #scenarioReset, .edu-header #pricesBtn, .edu-header .js-assump { order: 5; }
   .edu-header .edu-logo { width: 48px; height: 48px; }
   .edu-header .edu-wordmark { display: none; }
-  .edu-header .ghost-btn, .edu-header .edu-seg button { font-size: var(--small-size); padding: 8px 10px; }
+  .edu-header .ghost-btn, .edu-header .edu-seg button { font-size: var(--small-size); padding: 6px 9px; }
   #settingsToggle, #settingsClose { display: inline-flex; }
-  #scenarioReset { display: none; }
   #settingsToggle { background: var(--yellow); color: var(--yellow-ink); border-color: var(--yellow); }
   #settingsPanel { display: none; position: fixed; inset: 0 auto 0 0; z-index: 80; width: min(360px, calc(100% - 32px)); box-shadow: var(--shadow-lg); }
   #app[data-settings="open"] #settingsPanel { display: block; animation: fadeIn .18s ease-out; }
@@ -557,13 +578,19 @@ summary:focus-visible, #resultsPanel:focus-visible { outline: 3px solid transpar
   .results-context { gap: var(--sp-3); }
   .results-context .hint { flex-basis: 100%; }
 }
+@media (max-width: 380px) {
+  .edu-header-inner { padding-inline: var(--sp-2); gap: 6px; }
+  .edu-header .ghost-btn, .edu-header .edu-seg button { padding: 6px 7px; }
+}
 @media (prefers-reduced-motion: reduce) { #app[data-settings="open"] #settingsPanel { animation: none; } }
 </style>
 </head>
 <body class="edu">
 <header class="edu-header"><div class="edu-header-inner">
-  <img class="edu-logo" alt="edulab" src="data:image/png;base64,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">
-  <span class="edu-wordmark">edulab</span>
+  <a class="edu-brand" href="index.html" aria-label="edulab">
+  <img class="edu-logo" alt="" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAPoAAAD6CAYAAACI7Fo9AAAcIElEQVR4Xu1dTXIcR3bOLACUFzMkvRVHYpOSIxyhhaATCDoBwaXDC4InIHQCgScgdAKBO+8EHsCh1gkGs5sIi2CDIrg1OB5HjAmyyi+ru4Hq6qrKn8qsyp8PEfYw1Pnz3vfeVy/z5R9n+AMCQCB6BHj0GkJBIAAEGIgOJwACCSAAoidgZKgIBEB0+AAQSAABED0BI0NFIACiwweAQAIIgOgBG7koitJ+nHP65/zfyz/x30xUq7ezbN+kLdTxBwEQ3R9bNEoiiGdKWteqVT80rvtC+/0QANH74We9dsjkqY4GfP04WTdYIA2C6B4YyueobQOe2PWzgZHrNkB01wg3tJ+y44c8YhnBVax1CaJbg7K5ITh2O8Apf/Acu91a8yC6I8ThxHrA4oOoh5duaRBdFzGUd44APpL2IQbRe2KKSNQTQEl1kN4OviC6IY5wQEPgDKvhg2oI3KIaiK6JHwiuCZjl4sDfDFAQXRE3OJgiUAMWg03UwQbRMUdU9xaUDBYBED1Y00FwIKCOAIhewwrDQXXnQclwEADRw7EVJNVEAB/ta8CSJzqcQZM9gRWHfecGS5rocILAWNtD3NRtnSTRUzd6D76gaqAIJEd0kDxQT7Uodoo+kAzRUzSuRW6gqcARSILoIHngXupQ/FR8I2qip2JEhzxIoukU/CRaoqdgvCRYCCWtIBAd0XGc0YpfJNtIrAEiOqIn66FQ3BoCMZI9GqLHaBxrnouGtBGIzZ+iIbq2JVEBCCggEAvhgyd6LIZQ8DkUAQLGCARLdBDc2OaoaIBA6P4WLNENbIUqQKAXAiGTHUTvZXpUTg2BUMkOoqfmqdC3NwIhkj0YoocIbm+PQgPeIhCaPwZB9NBA9dY7IViyCHhPdJA8Wd+E4hYR8J7oFnVFU0DACQIhBCNviR4CeE68Bo0GiYDv/uol0X0HLUhPhNDOEfDZb70kunOLoAMg4AgBX8kOojsyOJpNFwEfyQ6ip+uP0NwhAr6RHUR3aGw0DQR8QcALovv29fPFOJADCNhCYHSig+S2TIl2fETAF/8eneg+GgcyAYHYEADRY7Mo9AECDQiA6HALIJAAAqMQ3Zd5SwL2hYpAoERgFKIDeyAABIZFAEQfFm/0BgTYGCPaQYk+hoLwKyAABDB0hw8AgVEQGDroDRrRR0EUnQIBTxEYkuyDEH1IhTy1KcQCAqMiMAjRR9UQnQMBjxEYKgg6J/pQinhsS4gGBDoRGIIjzokOGwMBIDA+AiD6+DaABEDA+dq6M6IPMRyBfwABIKCGgDOiq3WPUkAACAyBgBOiI5oPYTr0AQTUEXBCdPXuURIIAIEhELBOdETzIcyGPoCAHgLWia7XPUoDAca+nHz2IM/znYKzbcJjm1LQtxnnU4EN5/z4Jtt8fjKbXaSClYtgaZXoLgRMxbgp6vnF5M6jvCgOWMEmMv0540enr88fy8rF8rttLlkjum3BYjEY9FhHYHsyuf234v1PRcF2dfDhGf/+dHZ+qFMn1LK2+QSih+oJgcotSP6uuPyFhudimK71x7Ps6enszYFWJRQuEbBGdOAJBFQQuHf3jiD5TmNZzn+lYfyMIveMItqTcq5e+dvIsu9+m72ZqvQTQxmbUd0K0W0KFIOBoEMzAvcnfzoo8vyHhl9ffJLd2P/rbDYTv305+dPOxzz/ZaUcfQRenZ03fyAAuBQBK0SX9oICySOwGLK/qkfppnl3U9RPLZovHcZWEO1NdFuCJM+EyACgqPxtVaU8L3YLVuxX/xtl0n+kTPrKf0M0d+MIvYnuRiy0GhIC/zK5s/0xLx4UnO+qJtloffzdTb41qa+PI5q7sXwvoiOauzFKKK3qrIPXdUI0V7eyDZ71Irq6qCgZEwJfTD7bzYuPz1Q2urTp3TTnRjR35yUgujtso2z5/ud3ntXn2iaK1okuhv8f8uLPtUz7xSd865tlNt6kn1jq9I3qIHosnuBYD6WNLpyd8YIfs4zNMsZPliLlrNgu8uJZVcQ60RuTcKIC5xc0nz+gjTI/OlYx6uZB9KjNa0c5Ocn580+yrYOmyNs2j28Zup9QMu/rRqnpkAtF98cpR/c+UR1Et8OFqFuhufOfW7LpKxtdqiDIEnWbGf/mv2bnV1Ff1C33wOeXBzQ1eNJC9qSj++BE79Nh1IyIULm23WxNWXOhvlKijvO/0C631r3u5TC+yI8o2Xe3CVLsedd3NER0fcySqdGYICPts4w/fjk7P6oCsRje/9y6j/2qMH9+K9val50vl0X3LNt4+HL2+3EyxlgoahpkQfTUPEVD3+YhO3/+6vX5XgPJJSfS2ufxXSK1RndK0m1y9l19+K+hXpBFByO6aUdBopqw0OUQPP/48woEDQdL+iTqVOFd9DFdS9RxfnKLb30nGx2o9hNzOUT0mK3bQ7d7n38qhsUPqk00Zcrv3/3058YLJOijQFnyPVtZ8vllFZfi+Oqtqkycs+PTs7cPe6gaXFWTYAuiB2dm9wL/62Qy+b/8/ataTy9evX67ciNM29q3q5tg2nIGSM7JfQJEl2OUXIn7kzv79Q0uTcmvpi2rTYk6mwDSst0enYT7qd5mqsk5VWy1iG4yZFAVBOX8QYC2uR5W17LFSbPTs/OV214ao/5Al0Pc+/zOEWPFo1r+IMnknKrXaBFdtVGUCxsBitQi8XV9nryBwE2RdcioSjKu76JLKDmnG3SVia7bcNiunrb0lIgrVhJeDZcyNkVVmsMr+1NfhFNPzunycTDD9DUs6g+HwDrR169ZVon6JhJ/9dVXf/jH/178+0rdDf6fL1+++a3eHpJz6giD6OpYJVGyKZPefADlU7r/rfrwwvpGGhPA7t+//3nx4R9n1bpZxv7t5eztfzS1h+ScGsoguhpOyZRSJrrC8N4ENF2iiz6QnJMjDaLLMUqqRFOEvJXd+Ofq7rOmjLutZTUTopdkTzA5pzNPVyK6ToNJsSJCZZtOq9WTbKpR3wQeU6KnnpyTYQ2iyxCi34UT/Z19+Fq8+Elv22wXjNOacjG5mqNyNqOrUGacFRf0306yLJvSiyK/KjTtXZE60ZvW0JuiPj3AcM/Wdlci+8o219PT03cqQCE5146SEtFVQI6tjCD3/7DLBzSa2dV9DHCJhdiHLZ79pSOdz0PBRyWbrhL1x9IXyblm5EH0Gi7zc9Dvn9Ad5fv1V0WMnVfce1YUhzezGz/6ftJKhehryS+6K+7V2duJMT6WKyI5tw4oiF7BZH79ETu0RvA63kT4jLN9nyP8vbury2ZNN8mofAwsc1e7uVSSc6r5MynRVRvStoRHFdRvRyGh6Rok+v8XQnwalk/F/xJGOwt1brdebljRVwzpb/Ibj32M7kq74mofA0Ji7TKKsc1b2jR//9/r39r0jrWWviozSOxELxM4BRO3o6wc2qjh8oKWj4632NZUlnASS0/v2eUunf4S5F85z73Spqc3pCjtinO0hi7zRdnvX04+e0AJ092CEqZdT0OleKxVSnQZuCH/XiZuCkYvjrSRXO1+szYM5uvNlwdrJ62WFYjsG5w/9OXNb5VlM5dr6Ca+JGSmY6uP6LTdnk79IQ/g6MjlqmyyRG/Lzi6Abr3G2MQQC3IctkV4W5tNTGSr1lEhukqZvnKo1J/fJUePQhRF622yne3QRzalV2CSJHoXyV2Sbqx+VYgjyqjsinO9hi6TtfxoFpc/yW+blbUk5q3rzzbLa4VZIjmit5FNbAzZ4GzH9a2i5VCzKI7rd5+F6T5zqYc6nkrr90+KPBcjo+4/Oj/PaeMSzcWnYhPTJtuc/RMlUNfunBvoogyZuEP8nhTRxyb50qDle+IFm0ZB9gHW0JVWRYi0tHR59Ee2ddy2mhHCsqAJ6VUS5skQ3SbJ55n1Dw9YTo8H8vlRTYogM5bxkxts84UsMy/KR0N2zai4eJjhmcCNEpFPZYlI6XXS1D+1cyBrR2AeK9FVPg5JEH0xrxPvh60soekO10uC55c/SDO8tL6u4sRRkF2T6PVHIbpyIp1LnzSS2ODZngrBl0QA0Vs+CSpDApWvydhl2q4l1km8yZfi1rWkr+jB6eu3T7v0X+yp36WDMuXIYPlXbsKp3tsmRg10pdPYWBZFvrfyJpou0Wtr8EKfjieeWl5/MVv2BNEjJ3oZiYvLk7U5seKmFclSXCf3KLN7dPr6/LEuQX09ONKXLPUNOUtcqmTvGq7rfJzrmPeVXdeGPpXvHLrHEtEF4K1klZBdSnKKaKJ9AnK7LblmQvbUiF6N7HTd9E9N06M+JBftg+g+fXocyqJL9q4EHu1XF4dTjqriLjZxiEMxX9fV0CV7ikSffzD5kQuSg+gOieVj06pk7yj3F3rYb6dtCWd+mOKS1nprDwwsnFh1GJ8q0Zt8xtbe9Jgjumz0nUTWve48MrLnNAxvevZHnFzrInm1n8Yz0RpkB9EXaGom+7qCS8xElwXVJIkum7M3HnLRIPkS9Dayb2b8G9kOvFSILrah0pq6WGFYn+7QbsWbfGti6zgviC77HET6uzTRttTbgORdZFcZiiZDdFoyvMk2D98Vl+vvnxOIfRNwSzss1uTFHvnrQzAWRwtjUwRDd4kFpGTvQfJrssufOKqLmRLRT2dvDhZLatbIXm5GYvxbVuQ7tEdBjBjW7xsA0cf+Pg3bv2niTVVKlVtbUie60L8P2ZWIvW6wtTffVW3qWzlEdEWLrJHdQiS3HdHrDykoqma1mMlHazVJ2T26USW7IbFXsEjp8olkk3FN3r9wnl1aGru4ybaOrCWBDK5e+mLy2W6ef/y5KifP1h87tMpi6TSnv0wqH4oustPKx1QEf9MLPMX5Bop+UyL50cvZ78dD4jdmXyD6AOirOHddjMbLDRW37LpQqe2Aie7DDapYdJJdQ8ElsekjOd1gbCpb7dBo2quiGLp7YA5V566L2rEWfyguqxxKNdpTIC5cpMMs9YSW/u2vOliYkD0VYtdtD6IPxYaOfnScu9pM23tiHqgkrrp+d4NvbaucvdeZozeObFqW3kTZVIkNovvAgpoMpkQXzfh6Zt00kWWCxSKyH4tjuyC2mYNjjm6Gm1YtE+eudjCfHxfk6OyuVscOCute1rE+HdHfU+BAjeiaxNDdA5P2JbpQoRzGsw/7axc/DKUf3ejCeXYkdrH1WY2wgcVQKsfUDyL6ANa07dwiws+fbh7mT9ykaitbbRuLYRAIvxcQfQAbwrmvQQYWAzhcQxfJ3DAzDrzzXuHcIPqY/if6RkQfwAIgOog+gJt1doGIPoAFQHQQfQA3Myf62MLF0j+IDqKP7csYug9gARAdRB/AzRDRxwYZRAfRXfqgbLMMknEu0a+0PRbR6frpb+nq5EmRFxMhTsHpppXFX/lWHCvovbjsImPshF4cPdPdt24C31hYmMgaSh0Q3RNLDeXc5b74nD1aXLZ4fTeaKg6czXjB6ax2dvzb7PcXqtV0yg2FhY5MKZSVztFVvhYpANVHR5fOPX+d9P2T+THS+cuuVv7o7DtF/eMb2dZTm5HeJRZW9I60ESnRI9V7ULVcOPfi+eEfms+JW1ZP8XVYlV5dYKHSb+plQPQBPMC2c9MNsU9opHWgdZ0S3YFHql6sqFt7rVUGhXgu6Wa29T0OtciQ8u93EH0Am9gi+uKd959X7iZvkp9ITcPuKd0fP91iGyddQ28xMvg7+7BNr9PsND3VvNY8Dekznj02vW/NFhYDmC2ILlSn1iC6BXMKAn5kl7fbTnjZcG7Z++zinDjN0Y82MnbU56TZ8r32vGD7Ta+nLOGi6H5I0f2pbnRXxUKGqQWzRdEEiD6QGVeuiaa5LL3N9rDu/KrO3Sby/c8//aFg7KA5ePN34mXXP7KtY13SySBavA4rpgjfNpbl/IT0/U6nXxUs6NnkZ7QsuF/22YKpTHb8voqAUkRX/WqkBm7jww8Nzq/i3O0kb34rvOQAvVtGUfVAh2gmNhJ6FgU7bHz/XZPsMiwa30bX7MNEx9jrgOiGFu58yonWozc5f7gcQsucW5fkYpiecb772+zN1FB87WrVe9sa5u3Kkb0Li0aSX80V9EcP2kpGXEGJ6BHrb6Sa9L22+ZDzYoPILshoQvRWp7f4goyJ8iTXIQ2rn5iSvQmLxSOLvygkGZU/KCa6hVZHZ6QNomtaV4nklTbFa6D1t9Zlr6m2Rzb+/Fa2te96qC6DpOOtOikR60Snvl7QHORr5c0+GMZfmccJ0XUalTlKqL93PcZICbEjctaDxnlsTeEuoneR/NXr8z1fsDMlewPRW1Tiz+c/FI9MRw++YOWDHIjoilZQeXFV9Q72NqKHQvIlZCZkVyF69Y25ttdqaGokHT0omjaJYiC6gpmbHjwsqzXMl1WeEWoiemgkNyV7F9FFkpGulN6rb8ZpfZqKs+PTs7cPFUyYfBEQXcEFyDnFO2cPVopSso3WkO81zZcXDyQerdVZNkDRaJOzx8usfKgk1yH71d785fp4HXe6N55WKnY7Nh2t24DaePX6bZI+rDuVThIkBW6vFKG95QdFnv+w7pvde7/vT+7s01nwZ239id1l9NttymLvrZfRf8BQVy+b5buG8Rlnh7TT7rBjb/4Levt9ry3J2N42O3t19nZiU49Y29Iiuu5XJBbQJO91d84VF88NU6Ku+Fodj7BILo3sLYq3DdWrxVd2yVV+6Ps0lLot/CtpwkMtovun8rAStSeGVjfINEnVNioIPZLX5VdefuT810/41l7bgZvFUF9shV0f7UiG+cN6xfC9gegDYN6RBb7aINMmxmLvuBjCtkf3+YUP4nDK8z6HUwaAYqWLxdtwj+htODoM034BRnn4hrOD09m5mLY0/i1GUM0baEbeMDQ0rk39gegDWaErOot59+nr8++7RJmfRBPnySWvo1LSTsxv6cDKi7E3yXR9vGhD0KPmPMNqLbHaIHuksVzhKPKfGufzILmxh2Pobghd91731ax6UxfL11HJoemF1OJWpxiLa514xqY+kF5cOknk3i14sau2o40//4QO38jOxf8tv2weqpfghJm3MHSv1mom0bxEz0QQ085M+vK5jhiKU2Q+biMqRbD909mbH7t00CL8siGK9Jz6pUscp7SX/lfXGImz4e/ZhwesyOlyCrar3h9/vpHxI9nhm/mURkTx5iG/bMuwujzplgTRe9q+81RX+SnlU0o6PZZdsHh94YPCkL4usyC+uLq5YCdZtkH/zs9M5veC0B/Yh7t5nu+Q4BO6j25CIw76t/rf8gIMulTyUEVniuJ01n5x9rzWzRin9NQ1DaukEdHDUnEYaWVZdZ0bWRY78fZI8tVNOqaq0IeAqq7eF7dsS5PIrSKI66tov/9NtnWkkk+gqc+jPmvrplCEXK/PSBpEt2j5+Zp5cdyaZCvn2gUl694+Ven2KsrTfNga6VU6Vi2zIPcNut1GFr2XTcqG6eUgKOPfd2XlVcVDuWsEjIne5+sSswHm218vaemo4dTVUnG6mIIujjh4OTtfnNCSI3JNerbDOA2nZRl7eZPaJcRQmuxOl07yqQ65RUeLjUPPOqcC9OGgrcF7JtMObWUCq9CXb8ZEDwynwcVVWzOnl1F4dkhLTs9VhrtVJebE/7hDW3N3aC69TYbclmbvdVGgTS30QZlllO0XzzaZEPDLyWcPKNEmLprcaeteZW1dV3SUX0UARHfsEZ33rV1F+PkmGUpg/ag6BG4TW0TOgvHb4vrmZZny7TWRWGv4I5JNrwcaZVLv4g9s80T3w7P+Ebp8sNgr0Nhvpc9B7r1zbGbvmwfRBzDRYjvnQeMVTLX+KaF1TOQ79mG9XBcaEb0pY0/r67QEVxS3O+vTaIGG6fsmowRduUIv33fYLvQH0Qf0gvIBhvzyoHP+XpEnBNJrkbv0OP4r3aV3IFtbH9AsSXTVm+g2vjZJIF1RcrEBhR5FVNgVdz28n1LGXrx0Osgmma6pwUfGv2V5sa0Uua8aUts8k5ovyPS1xa/eRJcJit/bEVjuiqODIOIl1LtaWNHcmub1tEEmm9II4cLFDrnFfP9WuYGGEn4096dsv2RIvqaEfPurlt6JFQbRIzP4fJNMvkvD9V3j7Dmt0xMstD2WzYj89H/zP7FbTnwMmiCb74K7GjbcFhl8Kks74tpPoEmhp+E5HcY5cvF6jLRvFGhEABHdQ8dYHJjxc5NMG14Gm2c8hD5akawR3dYQI1qkDRRb3SRDkVbrlhqDDjWq9Nk8o9ENilpCwBrRLcmDZjoQqG2SEfNljeupekJLt7qwgvICGTvZYGyKZbGeeA5c3SrREdUHth51t7JBJi+qc2y95B61VUZpmuOL3XC0zXVGB3HKDTRYChverrZ7tEp028KhPXsILD8I1Rb77oCzJx1aqiLgImBaJ7oLIeEGQAAI9EPAOtH7iYPaQCBtBFwFSidEdyVs2i4A7YGAOQJOiG4uDmoCgXQRcBkgnRHdpdDpugI0jxUB13xxRnRhENfCx2p06AUEbCPglOi2hUV7QCBGBIYIiM6JPoQSMRofOgEBmwg4J7pNYdEWEIgNgaEC4SBEH0qZ2JwA+sSNwJC8GIToSMzF7bDQzn8EBiO6/1BAQiAQLwKDEn3IoUq8JoNmoSMwBg8GJTqG8KG7KOQPFYHBiQ6yh+oqkNsGAmNEcyH3KES3ARjaAAKhITAWyUH00DwF8gaLwJgkH53oYysfrNdAcCCgicDoQ3eQXdNiKA4EDBAYnegGMqMKEAgGAV8CmRdE9wWMYLwHggaBgE9+7QXRseQWhN9CyIAR8IboIHvAXgTRvUfAK6KD7N77CwQMFAHviA6yB+pJENtrBLwkOsjutc9AuBYEfEq+1UX0luggO/gUEgI+k1zg6DXRQzI0ZAUCPiMAovtsHcjmPQK+R/IlgCC6964EAX1FIBSSBzd0DwlYX50TcqWJQHARHWRP01GhdT8EgiM6svH9DI7a/RAINdAESXSQvZ+zorYZAqGSPLg5et08IQNv5mqoNQYCMfhZsBF9DIOjTyAQKgIgeqiWg9zOEYghkke5jh6TYZx7MTpICoHoIjrInpT/OlE2Rh+KjuhOLI9Gk0AgRoJHOXRPwhuhpBMEYiZ58MtrKhaP3YAqGKBMOwKp+AeG7mBBsgikQvIkInrVi1MybLLsVVQ8NV9ARFd0DBSLA4HUCJ58Mi5Vg8dBVzMtUrY5IrqZz6BWQAikTPDkIzrm7gEx1VBUQfAyEcV5YdhENNUQ0SumxJc/Dr+GHdftCKLXMEEUiIPs0GIVARC9xSNA+LCogijebS8QXeLPcCC/CQ/7qNkHRFfDicGhFIEaqBjsoQc0iK6HV0l4ZHI1QbNUHNibAwmim2OHmgMhAIL3BxpE748hWnCAAMhtF1QQ3S6eZWuYPzoAFU32QgBE7wUfKttAANHbBopYXnOPokIPiPKrIAEPBaexWAQR3SKYaKodAUTtcb0DRB8X/6s5vfhHTIcvQGwPHKsiAojulz2upAmNKKHJ66nZnYkFojuD1n7Dy3ntWPPbar9jyWAf1TRaBNEjtnP9w1CNust/xzZliNicvVQD0XvBh8pAIAwEQPQw7AQpgUAvBED0XvChMhAIAwEQPQw7QUog0AsBEL0XfKgMBMJAAEQPw06QEgj0QgBE7wUfKgOBMBD4f4fKYfp9jVxvAAAAEGRlQkcxNTk4NUQ2OTcwRjYzNDExig0y6AAAAABJRU5ErkJggg==">
+  <span class="edu-wordmark" aria-hidden="true">edulab</span>
+  </a>
   <nav class="sub-nav" aria-label="Kalkulatory">
     <a href="jak-placimy.html" data-nav="pay" data-t="navPay"></a>
     <a href="index.html" data-nav="rag" data-t="navRag" aria-current="page"></a>
@@ -572,9 +599,10 @@ summary:focus-visible, #resultsPanel:focus-visible { outline: 3px solid transpar
   </nav>
   <span class="header-spacer"></span>
   <button type="button" class="ghost-btn" id="settingsToggle" aria-controls="settingsPanel" aria-expanded="false" data-t="settingsTitle"></button>
-  <button type="button" class="ghost-btn" id="scenarioReset" data-t="scenarioReset"></button>
+  <button type="button" class="ghost-btn" id="scenarioReset" aria-keyshortcuts="Alt+R" data-t="scenarioReset"></button>
   <button type="button" class="ghost-btn" id="pricesBtn" data-t="ppBtn"></button>
   <button type="button" class="ghost-btn js-assump" data-t="assumpBtn"></button>
+  <button type="button" class="ghost-btn" id="shareBtn" data-t="shareLink"></button>
   <div class="edu-seg" role="group" aria-label="Język / Language">
     <button type="button" data-lang="pl">PL</button>
     <button type="button" data-lang="en">EN</button>
@@ -782,7 +810,7 @@ summary:focus-visible, #resultsPanel:focus-visible { outline: 3px solid transpar
     <p id="verdict" class="verdict"></p>
     <div class="grid-4" id="options">
       <div class="card option zoned" id="optApi" data-path="api">
-        <div class="card-head"><span class="dot" style="background:var(--blue)"></span><h3 data-t="apiPath"></h3><span class="chip-slot"></span></div>
+        <div class="card-head"><span class="dot" style="background:var(--green)"></span><h3 data-t="apiPath"></h3><span class="chip-slot"></span></div>
         <div class="card-body">
         <div class="opt-total"><span class="big"></span><span class="per" data-t="monthly"></span></div>
         <p class="opt-stack"></p>
@@ -792,7 +820,7 @@ summary:focus-visible, #resultsPanel:focus-visible { outline: 3px solid transpar
         <div class="card-foot"><details class="cost-breakdown"><summary data-t="costBreakdown"></summary><div class="opt-lines"></div></details></div>
       </div>
       <div class="card option zoned" id="optCloud" data-path="cloud">
-        <div class="card-head"><span class="dot" style="background:var(--green)"></span><h3 data-t="cloudPath"></h3><span class="chip-slot"></span></div>
+        <div class="card-head"><span class="dot" style="background:var(--blue)"></span><h3 data-t="cloudPath"></h3><span class="chip-slot"></span></div>
         <div class="card-body">
         <div class="opt-total"><span class="big"></span><span class="per" data-t="monthly"></span></div>
         <p class="opt-stack"></p>
@@ -848,19 +876,19 @@ summary:focus-visible, #resultsPanel:focus-visible { outline: 3px solid transpar
     </div>
   </section>
     <details class="panel secondary" id="modelsPanel">
-    <summary><span data-t="secModels"></span></summary>
+    <summary><span id="modelsSummaryTitle" data-t="secModels"></span></summary>
     <p class="sec-note" data-t="modelsNote"></p>
-    <div class="table-wrap">
+    <div class="table-wrap" tabindex="0" role="region" aria-labelledby="modelsSummaryTitle">
       <table id="modelTable">
         <thead><tr>
-          <th data-t="thModel"></th><th class="num" data-t="thTok"></th><th class="num" data-t="thIn"></th><th class="num" data-t="thOut"></th>
+          <th data-t="thModel"></th><th data-t="thAction"></th><th class="num" data-t="thTok"></th><th class="num" data-t="thIn"></th><th class="num" data-t="thOut"></th>
           <th class="num" data-t="thReq"></th><th class="num" data-t="thMonth"></th><th data-t="thVs"></th><th data-t="thChecked"></th>
         </tr></thead>
         <tbody></tbody>
       </table>
     </div>
   </details>
-    <details class="panel" id="checksPanel">
+    <details class="panel" id="checksPanel" hidden>
     <summary data-t="checksTitle"></summary>
     <button class="ghost-btn" id="runChecks" type="button" data-t="runChecks"></button>
     <p id="checksStatus" role="status"></p>
@@ -883,15 +911,15 @@ summary:focus-visible, #resultsPanel:focus-visible { outline: 3px solid transpar
 
 <script id="csvData" type="text/csv">﻿nazwa,cena_wejscie_per_1M_USD,cena_wyjscie_per_1M_USD,okno_kontekstu,klasa,uwaga,id,family,max_output,always_thinks,tier_above,tier_input,tier_output,offpeak_input,offpeak_output,checked_at,source,openrouter_id
 OpenAI GPT-6 Luna,0.1,0.5,1050000,mini,"Cena twórcy, stawka standardowa bez cache i Batch.",gpt-6-luna,openai,128000,false,,,,,,2026-12-12,https://developers.openai.com/api/docs/pricing,openai/gpt-6-luna
-OpenAI GPT-6.1 Terra,1,5,1050000,mini,"Cena twórcy, stawka standardowa bez cache i Batch.",gpt-6.1-terra,openai,128000,false,,,,,,2026-12-12,https://developers.openai.com/api/docs/pricing,openai/gpt-6.1-terra
-OpenAI GPT-6.1 Sol,2,10,1050000,frontier,"Cena twórcy, stawka standardowa bez cache i Batch.",gpt-6.1-sol,openai,128000,false,,,,,,2026-12-12,https://developers.openai.com/api/docs/pricing,openai/gpt-6.1-sol
+OpenAI GPT-6.1 Terra,1,5,1050000,standard,"Cena twórcy, stawka standardowa bez cache i Batch.",gpt-6.1-terra,openai,128000,false,,,,,,2026-12-12,https://developers.openai.com/api/docs/pricing,openai/gpt-6.1-terra
+OpenAI GPT-6.1 Sol,2,10,1050000,standard,"Cena twórcy, stawka standardowa bez cache i Batch.",gpt-6.1-sol,openai,128000,false,,,,,,2026-12-12,https://developers.openai.com/api/docs/pricing,openai/gpt-6.1-sol
 OpenAI GPT-6 Astra,10,50,1050000,frontier,"Cena twórcy, stawka standardowa bez cache i Batch.",gpt-6-astra,openai,128000,true,,,,,,2026-12-12,https://developers.openai.com/api/docs/pricing,openai/gpt-6-astra
 Anthropic Claude Haiku 5.5,0.1,0.5,1000000,mini,"Cena twórcy; powyżej 100 000 tokenów promptu 0,50 / 2,50 USD.",claude-haiku-5-5,claudeNew,128000,false,100000,0.5,2.5,,,2026-12-12,https://platform.claude.com/docs/en/about-claude/pricing,anthropic/claude-haiku-5.5
 Anthropic Claude Sonnet 5.5,2,10,1000000,standard,"Cena twórcy, stawka standardowa bez cache i Batch.",claude-sonnet-5-5,claudeNew,128000,false,,,,,,2026-12-12,https://platform.claude.com/docs/en/about-claude/pricing,anthropic/claude-sonnet-5.5
 Anthropic Claude Opus 5.5,4,20,1000000,frontier,"Cena twórcy, stawka standardowa bez cache i Batch.",claude-opus-5-5,claudeNew,128000,false,,,,,,2026-12-12,https://platform.claude.com/docs/en/about-claude/pricing,anthropic/claude-opus-5.5
 Anthropic Claude Fable 5.1,10,50,1000000,frontier,"Cena twórcy, stawka standardowa bez cache i Batch.",claude-fable-5-1,claudeNew,128000,true,,,,,,2026-12-12,https://platform.claude.com/docs/en/about-claude/pricing,anthropic/claude-fable-5.1
 DeepSeek V4.1 Flash,0.3,1.2,1048576,mini,"Cena twórcy, stawka standardowa bez cache i Batch.",deepseek-flash,deepseek,393216,false,,,,0.15,0.6,2026-12-12,https://api-docs.deepseek.com/quick_start/pricing/,deepseek/deepseek-v4.1-flash-1017
-DeepSeek V4 Pro 0813,1.32,3.96,1048576,frontier,"Cena twórcy, stawka standardowa bez cache i Batch.",deepseek-v4-pro,deepseek,393216,false,,,,0.66,1.98,2026-12-12,https://api-docs.deepseek.com/quick_start/pricing/,deepseek/deepseek-v4-pro-0813
+DeepSeek V4 Pro 0813,1.32,3.96,1048576,standard,"Cena twórcy, stawka standardowa bez cache i Batch.",deepseek-v4-pro,deepseek,393216,false,,,,0.66,1.98,2026-12-12,https://api-docs.deepseek.com/quick_start/pricing/,deepseek/deepseek-v4-pro-0813
 Google Gemini 3.8 Flash,0.75,3.75,1048576,mini,"Cena promocyjna do 31.12.2026, od 1.01.2027 1,50 / 7,50 USD.",gemini-3.8-flash,gemini,65536,false,,,,,,2026-12-12,https://ai.google.dev/gemini-api/docs/pricing,google/gemini-3.8-flash
 </script>
 <script src="sub/prices.js"></script>
@@ -1019,7 +1047,7 @@ const T = {
     title: 'Ile kosztuje AI w firmie?',
     lead: 'Asystent RAG odpowiada na podstawie firmowych dokumentów. Porównaj miesięczny koszt czterech opcji: płatne API modelu, GPU w chmurze, własny serwer i małe wdrożenie na Dell GB10.',
     assumpBtn: 'Założenia i źródła', assumpTitle: 'Założenia kalkulatora', close: 'Zamknij',
-    assumpLead: 'Źródła stawek zewnętrznych sprawdzone 14.09.2026. Domyślne obciążenie, parametry GPU i sprzętu są edytowalne i ilustracyjne. Koszty netto, bez VAT.',
+    assumpLead: 'Źródła stawek zewnętrznych sprawdzone 12.12.2026. Domyślne obciążenie, parametry GPU i sprzętu są edytowalne i ilustracyjne. Koszty netto, bez VAT.',
     thAssump: 'Założenie', thValue: 'Wartość', thSource: 'Uzasadnienie i źródło',
     secWorkload: 'Obciążenie', presetS1: 'Handlowcy · 20', presetS2: 'Kilka działów · 100', presetS3: 'Firma · 300',
     users: 'Użytkownicy', reqPerDay: 'Zapytań / osobę / dzień', chunks: 'Fragmenty RAG', chunkTok: 'Tokeny / fragment',
@@ -1051,15 +1079,15 @@ const T = {
     showData: 'Pokaż dane', monthLabel: 'Miesiąc',
     modelsNoteNoSoft: 'Kwoty miesięczne zawierają stałą infrastrukturę API, bez warstwy oprogramowania. Tokeny są szacowane dla rodziny tokenizera danego modelu.', chartTimeSubNoSoft: 'Dell GB10 i własny serwer startują od ceny sprzętu. Co okres wymiany sprzętu doliczamy kolejny zakup sprzętu.',
     secModels: 'Porównaj wszystkie modele API', modelsNote: 'Kwoty miesięczne zawierają oprogramowanie RAG jako SaaS i stałą infrastrukturę API. Tokeny są szacowane dla rodziny modelu, nie liczone uruchomieniem tokenizerów. Kliknij wiersz, aby wybrać model.',
-    thModel: 'Model', thTok: 'Tokeny we / wy', thIn: 'We $/1M', thOut: 'Wy $/1M', thReq: 'Zapytanie', thMonth: 'Miesięcznie', thVs: 'Na tle GPU', thChecked: 'Sprawdzono', sourceLink: 'źródło',
+    thModel: 'Model', thTok: 'Tokeny we / wy', thIn: 'We $/1M', thOut: 'Wy $/1M', thReq: 'Zapytanie', thMonth: 'Miesięcznie', thVs: 'Na tle GPU', thChecked: 'Sprawdzono', thAction: 'Wybór', modelPick: 'Wybierz', modelCurrent: 'wybrany', modelPickAria: 'Wybierz model {model}', sourceLink: 'źródło',
     vsCheaper: 'tańsze niż każda opcja GPU', vsDearer: 'droższe niż każda opcja GPU', vsMid: 'pomiędzy',
     secAdvanced: 'Ustawienia zaawansowane', advApi: 'API', advTime: 'Czas i obciążenie', advGpu: 'Przepustowość GPU (tok/s)',
     fx: 'Kurs USD → PLN', thinking: 'Tryb myślenia (rozumowanie)', thinkMult: 'Mnożnik wyjścia przy myśleniu', offPeak: 'DeepSeek poza szczytem',
     workDays: 'Dni robocze / rok', workHours: 'Godziny pracy / dzień', peak: 'Mnożnik szczytu użycia', horizon: 'Horyzont wykresu (mies.)', power: 'Moc serwera (W)',
     cloudPrefill: 'Chmura: wejście', cloudDecode: 'Chmura: wyjście', ownPrefill: 'Serwer: wejście', ownDecode: 'Serwer: wyjście',
     csvTitle: 'Cennik modeli', csvSource: 'Źródło:', csvLoad: 'Wczytaj CSV', csvReset: 'Cennik wbudowany',
-    csvBuiltIn: 'cennik_modeli_2026-09.csv (wbudowany)', csvError: 'Nie udało się odczytać CSV: brak wymaganych kolumn.',
-    shortcuts: 'Skróty: 1–3 scenariusze · A założenia · L język · ↑/↓ na liście modeli',
+    csvBuiltIn: 'cennik_modeli_2026-12.csv (wbudowany)', csvError: 'Nie udało się odczytać CSV: brak wymaganych kolumn.',
+    shortcuts: 'Skróty: 1–3 scenariusze · Alt+R reset · A założenia · L język · ↑/↓ na liście modeli',
     live: 'API {api}, chmura {cloud}, własny serwer {own}, Dell GB10 {small} miesięcznie.',
   },
   en: {
@@ -1075,8 +1103,8 @@ const T = {
     help_peak: 'How many times the busiest hour exceeds the average. Drives the number of GPUs.',
     help_maxUtilization: 'Hardware is sized so the peak never loads it above this percentage.',
     help_smallMaxUsers: 'Above this many people one Dell GB10 station is not enough – the option is marked unavailable.',
-    help_softApi: 'oprogramowania RAG subscription (the software layer) with API and cloud. Switch it off with the toggle at the top.',
-    help_softLicense: 'One-off oprogramowania RAG licence with your own hardware, spread over the amortisation months.',
+    help_softApi: 'RAG software subscription (the software layer) with API and cloud. Switch it off with the toggle at the top.',
+    help_softLicense: 'One-off RAG software licence with your own hardware, spread over the amortisation months.',
     glossaryTitle: 'Glossary',
     glossaryRagTerm: 'RAG', glossaryRag: 'An assistant that looks up excerpts of your documents before answering and attaches them to the question. That is why every request is longer than the question itself.',
     glossaryGb10Term: 'Dell GB10', glossaryGb10: 'A small GPU workstation (Dell Pro Max GB10, 128 GB) for running the model on site, no server room needed.',
@@ -1087,7 +1115,7 @@ const T = {
     title: 'What does AI cost a business?',
     lead: 'A RAG assistant answers from company documents. Compare the monthly cost of four options: a paid model API, a cloud GPU, your own server and a small deployment on a Dell GB10.',
     assumpBtn: 'Assumptions and sources', assumpTitle: 'Calculator assumptions', close: 'Close',
-    assumpLead: 'External rate sources checked on 14 Sep 2026. Default workload, GPU and hardware values are editable illustrations. Net costs, excluding VAT.',
+    assumpLead: 'External rate sources checked on 12 Dec 2026. Default workload, GPU and hardware values are editable illustrations. Net costs, excluding VAT.',
     thAssump: 'Assumption', thValue: 'Value', thSource: 'Rationale and source',
     secWorkload: 'Workload', presetS1: 'Sales · 20', presetS2: 'Several departments · 100', presetS3: 'Company · 300',
     users: 'Users', reqPerDay: 'Requests / person / day', chunks: 'RAG chunks', chunkTok: 'Tokens / chunk',
@@ -1119,15 +1147,15 @@ const T = {
     showData: 'Show data', monthLabel: 'Month',
     modelsNoteNoSoft: 'Monthly amounts include the fixed API infrastructure, without the software layer. Tokens are estimated for the model family tokenizer.', chartTimeSubNoSoft: 'Dell GB10 and own server start at the hardware price. Hardware is bought again each replacement period.',
     secModels: 'Compare all API models', modelsNote: 'Monthly amounts include the RAG software as SaaS and the fixed API infrastructure. Tokens are estimated for the model family, not measured by running each tokenizer. Click a row to select the model.',
-    thModel: 'Model', thTok: 'Tokens in / out', thIn: 'In $/1M', thOut: 'Out $/1M', thReq: 'Request', thMonth: 'Monthly', thVs: 'Vs GPU', thChecked: 'Checked', sourceLink: 'source',
+    thModel: 'Model', thTok: 'Tokens in / out', thIn: 'In $/1M', thOut: 'Out $/1M', thReq: 'Request', thMonth: 'Monthly', thVs: 'Vs GPU', thChecked: 'Checked', thAction: 'Choice', modelPick: 'Select', modelCurrent: 'selected', modelPickAria: 'Select model {model}', sourceLink: 'source',
     vsCheaper: 'cheaper than every GPU option', vsDearer: 'dearer than every GPU option', vsMid: 'in between',
     secAdvanced: 'Advanced settings', advApi: 'API', advTime: 'Time and load', advGpu: 'GPU throughput (tok/s)',
     fx: 'USD → PLN rate', thinking: 'Thinking mode (reasoning)', thinkMult: 'Output multiplier when thinking', offPeak: 'DeepSeek off-peak',
     workDays: 'Working days / year', workHours: 'Working hours / day', peak: 'Peak multiplier', horizon: 'Chart horizon (months)', power: 'Server power (W)',
     cloudPrefill: 'Cloud: input', cloudDecode: 'Cloud: output', ownPrefill: 'Server: input', ownDecode: 'Server: output',
     csvTitle: 'Model price list', csvSource: 'Source:', csvLoad: 'Load CSV', csvReset: 'Built-in list',
-    csvBuiltIn: 'cennik_modeli_2026-09.csv (built-in)', csvError: 'Could not read the CSV: required columns missing.',
-    shortcuts: 'Shortcuts: 1–3 scenarios · A assumptions · L language · ↑/↓ in the model list',
+    csvBuiltIn: 'cennik_modeli_2026-12.csv (built-in)', csvError: 'Could not read the CSV: required columns missing.',
+    shortcuts: 'Shortcuts: 1–3 scenarios · Alt+R reset · A assumptions · L language · ↑/↓ in the model list',
     live: 'API {api}, cloud {cloud}, own server {own}, Dell GB10 {small} per month.',
   },
 };
@@ -1150,7 +1178,9 @@ Object.assign(T.pl, {
   cloudOps: 'Stała obsługa chmury / mies. (PLN)', ownReplace: 'Wymiana sprzętu co (mies.)',
   scenarioReset: 'Reset scenariusza',
   navLabel: 'Kalkulatory', navPay: 'Jak płacimy za AI?', navRag: 'Asystent RAG', navSeats: 'Subskrypcje vs API', navAgent: 'Agent / automatyzacja',
-  scenarioResetDone: 'Defaults restored.',
+  scenarioResetDone: 'Przywrócono ustawienia domyślne. Cennik zachowany.',
+  resetConfirm: 'Przywrócić domyślne ustawienia scenariusza? Wprowadzone zmiany zostaną utracone.',
+  shareLink: 'Kopiuj link', shareCopied: 'Skopiowano link', shareAnnounce: 'Skopiowano link do scenariusza.',
   invalidFieldsLead: 'Popraw pola:', resultsPaused: 'Wyniki wstrzymane.', invalidNumber: 'Podaj liczbę z zakresu {min}–{max}.', invalidInteger: 'Podaj liczbę całkowitą z zakresu {min}–{max}.',
   unavailable: 'Niedostępne', outputOver: 'Odpowiedź z rozumowaniem przekracza limit wyjścia modelu.',
   forcedThinking: 'Ten model zawsze używa rozumowania. Mnożnik jest szacunkiem.',
@@ -1158,7 +1188,7 @@ Object.assign(T.pl, {
   csvTemplate: 'Pobierz wzór CSV', csvHelp: 'Wymagany cennik ze strukturalnymi kolumnami. Pobierz wzór; limity: 100 modeli, 1 MB. Import zastępuje cały cennik.',
   csvLoadError: 'Cennik odrzucony: {error}. Poprzedni cennik zachowany.', fileError: 'Nie można odczytać pliku (maks. 1 MB).',
   checksTitle: 'Testy kalkulatora', runChecks: 'Uruchom testy', checksResult: 'Wynik: {passed}/{total}.',
-  importBusy: 'Wczytywanie pliku…', csvLoaded: 'Cennik wczytany. Zapisz scenariusz, aby zachować zmiany.',
+  importBusy: 'Wczytywanie pliku…', csvLoaded: 'Cennik wczytany i zapisany w przeglądarce.', csvRestored: 'Przywrócono wbudowany cennik modeli.',
 });
 Object.assign(T.en, {
   maxUtilization: 'Maximum hardware utilization (%)',
@@ -1179,6 +1209,8 @@ Object.assign(T.en, {
   scenarioReset: 'Reset scenario',
   navLabel: 'Calculators', navPay: 'How we pay for AI', navRag: 'RAG assistant', navSeats: 'Seats vs API', navAgent: 'Agent / automation',
   scenarioResetDone: 'Settings reset. Price list retained.',
+  resetConfirm: 'Restore default scenario settings? Your changes will be lost.',
+  shareLink: 'Copy link', shareCopied: 'Link copied', shareAnnounce: 'Scenario link copied.',
   invalidFieldsLead: 'Correct these fields:', resultsPaused: 'Results paused.', invalidNumber: 'Enter a number between {min} and {max}.', invalidInteger: 'Enter an integer between {min} and {max}.',
   unavailable: 'Unavailable', outputOver: 'Answer plus reasoning exceeds the model output limit.',
   forcedThinking: 'This model always reasons. The multiplier is an estimate.',
@@ -1186,7 +1218,7 @@ Object.assign(T.en, {
   csvTemplate: 'Download CSV template', csvHelp: 'Structured pricing columns required. Download the template; limits: 100 models, 1 MB. Import replaces the entire price list.',
   csvLoadError: 'Price list rejected: {error}. Previous list retained.', fileError: 'Could not read file (maximum 1 MB).',
   checksTitle: 'Calculator checks', runChecks: 'Run checks', checksResult: 'Result: {passed}/{total}.',
-  importBusy: 'Reading file…', csvLoaded: 'Price list loaded. Save the scenario to retain changes.',
+  importBusy: 'Reading file…', csvLoaded: 'Price list loaded and saved in this browser.', csvRestored: 'Built-in price list restored.',
 });
 
 // ─── State ───
@@ -1220,7 +1252,7 @@ function fmtRate(v) { return new Intl.NumberFormat(locale(), { minimumFractionDi
 function money(v, digits) { return fmtNum(v, digits ?? (Math.abs(v) < 10 ? 2 : 0)) + ' ' + CURRENCY; }
 function moneyShort(v) {
   const a = Math.abs(v);
-  if (a >= 1e6) return fmtNum(v / 1e6, 1) + ' mln';
+  if (a >= 1e6) return fmtNum(v / 1e6, 1) + (state.lang === 'pl' ? ' mln' : 'M');
   if (a >= 1e3) return fmtNum(v / 1e3, 0) + (state.lang === 'pl' ? ' tys.' : 'k');
   return fmtNum(v, 0);
 }
@@ -1622,8 +1654,11 @@ function paybackMonth(own, otherMonthly, horizon) {
   const other = typeof otherMonthly === 'number' ? otherMonthly : otherMonthly && otherMonthly.monthly;
   if (!Number.isFinite(other) || other < 0) throw new Error('Other monthly cost must be nonnegative and finite');
   if (!Number.isFinite(horizon) || horizon < 0) throw new Error('Payback horizon must be nonnegative and finite');
-  for (let month = 0; month <= Math.floor(horizon); month++) {
-    if (cumulativeCost('own', own, month) <= other * month) return month;
+  const maxM = Math.floor(horizon);
+  for (let month = 0; month <= maxM; month++) {
+    const c = cumulativeCost('own', own, month);
+    if (month === 0 && c === 0 && (own.running > other || (maxM > 0 && cumulativeCost('own', own, 1) > other))) continue;
+    if (c <= other * month) return month;
   }
   return null;
 }
@@ -1718,7 +1753,7 @@ function crossovers(series) {
         const f = d0 / (d0 - d1);
         const month = Math.round((k - 1 + f) * 100) / 100;
         const value = Math.round((a.ys[k - 1] + f * (a.ys[k] - a.ys[k - 1])) * 100) / 100;
-        out.push({ a: a.key, b: b.key, month, value }); break;
+        out.push({ a: a.key, b: b.key, month, value });
       }
     }
   }
@@ -1960,7 +1995,7 @@ function renderBars(items) {
     const track = el('div', { class: 'bar-track' });
     if (i.unavailable) {
       row.title = `${i.label}: ${i.reason || t('unavailable')}`;
-      row.append(lab, track, el('span', { class: 'chip chip-warn bar-value', title: i.reason || '' }, t('unavailable')));
+      row.append(lab, track, el('span', { class: 'edu-chip chip-warn bar-value', title: i.reason || '' }, t('unavailable')));
     } else {
       row.title = `${i.label}: ${money(i.value, 0)}`;
       const fill = el('div', { class: 'bar-fill' });
@@ -2080,7 +2115,11 @@ function renderModelTable(rows, cloudM, ownM, smallM) {
     else if (c.monthly > dearest) vs = el('span', { class: 'edu-chip chip-warn' }, t('vsDearer'));
     else vs = el('span', { class: 'edu-chip chip-mini' }, t('vsMid'));
     const tdVs = el('td'); tdVs.append(vs);
-    tr.append(el('td', { class: 'name' }, m.name), el('td', { class: 'num' }, pair(c.inTok, c.outTok)),
+    // The row itself is the keyboard target (Tab, Enter, arrows), so the button stays out of the tab order.
+    const tdAct = el('td', { class: 'act' });
+    if (m.name === state.model) tdAct.append(el('span', { class: 'edu-chip chip-current' }, t('modelCurrent')));
+    else if (c.eligible) tdAct.append(el('button', { type: 'button', tabindex: '-1', class: 'ghost-btn pick-btn', 'data-pick': m.name, 'aria-label': t('modelPickAria', { model: m.name }) }, t('modelPick')));
+    tr.append(el('td', { class: 'name' }, m.name), tdAct, el('td', { class: 'num' }, pair(c.inTok, c.outTok)),
       el('td', { class: 'num' }, fmtNum(c.pin, 2)), el('td', { class: 'num' }, fmtNum(c.pout, 2)),
       el('td', { class: 'num' }, c.eligible ? money(c.perReq, 4) : t('unavailable')), el('td', { class: 'num' }, c.eligible ? money(c.monthly, 0) : t('unavailable')), tdVs);
     const tdSrc = el('td', { class: 'src' }, m.checkedAt ? m.checkedAt + ' ' : '');
@@ -2108,9 +2147,9 @@ function renderCharts(m, api, cloud, own, small) {
   renderLegend($('legendTime'), series);
   const cross = crossovers(series);
   const shortOf = (key) => (base.find((b) => b.key === key) || {}).short || key;
-  const markers = cross.map((c, i) => ({ month: c.month, value: c.value, flip: i % 2 === 1, label: t('crossAt', { m: Math.round(c.month) }) }));
+  const markers = cross.map((c, i) => ({ month: c.month, value: c.value, flip: i % 2 === 1, label: t('crossAt', { m: Math.ceil(c.month) }) }));
   const list = $('crossList');
-  if (list) list.replaceChildren(...(cross.length ? [el('span', { class: 'cross-lead' }, t('crossLead'))] : []), ...cross.map((c) => el('span', { class: 'cross-item' }, `${shortOf(c.a)} × ${shortOf(c.b)} · ${t('crossAt', { m: Math.round(c.month) })}`)));
+  if (list) list.replaceChildren(...(cross.length ? [el('span', { class: 'cross-lead' }, t('crossLead'))] : []), ...cross.map((c) => el('span', { class: 'cross-item' }, `${shortOf(c.a)} × ${shortOf(c.b)} · ${t('crossAt', { m: Math.ceil(c.month) })}`)));
   appEl.dataset.crossovers = JSON.stringify(cross.map((c) => [c.a, c.b, c.month]));
   lineChart($('chartTime'), { xs: ms, series, xFmt: (v) => String(v), xHead: t('monthLabel'), markers });
   dataTable($('tableTime'), ms, series, t('monthLabel'), (v) => String(v));
@@ -2205,7 +2244,7 @@ function buildAssumptions() {
     { title: P('Małe wdrożenie: Dell GB10', 'Small deployment: Dell GB10'), rows: [
       [P('Sprzęt', 'Hardware'), now(s.smallGpu),
         P('Stacja Dell Pro Max z układem NVIDIA GB10 Grace Blackwell: 128 GB pamięci zunifikowanej, pobór mocy stacji do ok. 240 W. Jedna maszyna obsługuje jeden model klasy 30–70B w kwantyzacji; kalkulator liczy kolejne sztuki, gdy szczyt przekracza przepustowość.', 'A Dell Pro Max workstation with the NVIDIA GB10 Grace Blackwell superchip: 128 GB unified memory, system power draw around 240 W. One box serves one quantised 30–70B-class model; the calculator adds units when the peak exceeds throughput.'), 'gb10'],
-      [P('Limit użytkowników', 'User limit'), now(fmtNum(s.smallMaxUsers) + ' ' + t('usersUnit')), P('Do tej liczby użytkowników włącznie opcja Dell GB10 bierze udział w porównaniu. Powyżej jest oznaczana jako niedostępna i oznaczana jako niedostępna na karcie, paskach i wykresie.', 'Up to and including this number of users the Dell GB10 option takes part in the comparison. Above it, it is marked unavailable and left out of the cards, bars and chart.')],
+      [P('Limit użytkowników', 'User limit'), now(fmtNum(s.smallMaxUsers) + ' ' + t('usersUnit')), P('Do tej liczby użytkowników włącznie opcja Dell GB10 bierze udział w porównaniu. Powyżej jest oznaczana jako niedostępna na karcie, paskach i wykresie.', 'Up to and including this number of users the Dell GB10 option takes part in the comparison. Above it, it is marked unavailable and left out of the cards, bars and chart.')],
       [P('Rekomendacja innej opcji', 'Recommending another option'), now(P('od ', 'from ') + fmtNum(s.smallRecommendFrom) + ' ' + t('usersUnit')), P('Gdy Dell GB10 jest najtańszy przy tej liczbie użytkowników lub większej, karta GB10 zachowuje etykietę „Najtańsze”, a kolejna najtańsza opcja dostaje etykietę „Rekomendowane”. Poniżej progu rekomendacja nie jest pokazywana.', 'When Dell GB10 is the cheapest at this number of users or more, the GB10 card keeps the “Cheapest” label and the next cheapest option gets the “Recommended” label. Below the threshold no recommendation is shown.')],
       [P('Zakup', 'Purchase'), now(money(s.smallCapex, 0)),
         P('Cena pakietu małego wdrożenia (sprzęt Dell GB10 z konfiguracją) za jedną stację. Jest edytowalną wartością scenariusza; nie obejmuje licencji oprogramowania (liczona osobno) ani utrzymania.', 'Price of the small deployment package (Dell GB10 hardware with setup) per unit. It is an editable scenario value; it excludes the software licence (counted separately) and operations.')],
@@ -2272,7 +2311,7 @@ function renderLegend(box, series) {
     const sv = svgEl('svg', { width: 22, height: 10 });
     sv.append(svgEl('line', { x1: 1, y1: 5, x2: 21, y2: 5, stroke: s.color, 'stroke-width': 2.5, 'stroke-dasharray': s.dash || '', 'stroke-linecap': 'round' }));
     sp.append(sv, document.createTextNode(s.label));
-    if (s.unavailable) sp.append(document.createTextNode(' · '), el('span', { class: 'chip chip-warn' }, t('unavailable')));
+    if (s.unavailable) sp.append(document.createTextNode(' · '), el('span', { class: 'edu-chip chip-warn' }, t('unavailable')));
     return sp;
   }));
 }
@@ -2320,11 +2359,14 @@ function lineChart(wrap, { xs, series: allSeries, xFmt, xHead, height = 280, mar
     const tx = svgEl('text', { x: pad.l + iw + 9, y: y + 4, 'font-size': CHART_TYPE.labelSize, fill: COLORS.ink, 'font-family': CHART_TYPE.sans });
     tx.textContent = s.short; svg.append(tx);
   });
-  // crossover markers
+  // crossover markers (high-contrast yellow badge with dark ink text)
   markers.forEach((m) => {
     const cx = X(m.month), cy = Y(m.value);
-    svg.append(svgEl('circle', { cx, cy, r: 5, fill: COLORS.surface, stroke: COLORS.accent, 'stroke-width': 2, 'data-marker': m.month }));
-    const lab = svgEl('text', { x: cx, y: m.flip ? cy + 18 : cy - 10, 'text-anchor': 'middle', 'font-size': CHART_TYPE.tickSize, fill: COLORS.accent, 'font-family': CHART_TYPE.mono, 'font-weight': 700 });
+    svg.append(svgEl('circle', { cx, cy, r: 5, fill: COLORS.yellow, stroke: COLORS.ink, 'stroke-width': 2, 'data-marker': m.month }));
+    const ty = m.flip ? cy + 20 : cy - 11;
+    const bw = Math.max(38, m.label.length * 7.4 + 10), bh = 17;
+    svg.append(svgEl('rect', { x: cx - bw / 2, y: ty - 12.5, width: bw, height: bh, rx: 5, fill: COLORS.yellow, stroke: COLORS.ink, 'stroke-width': 1.2 }));
+    const lab = svgEl('text', { x: cx, y: ty, 'text-anchor': 'middle', 'font-size': CHART_TYPE.tickSize, fill: COLORS.ink, 'font-family': CHART_TYPE.mono, 'font-weight': 700 });
     lab.textContent = m.label; svg.append(lab);
   });
   // hover layer
@@ -2449,6 +2491,66 @@ function restoreScenario(loaded, builtinCsv) {
   if (!models.some((m) => m.name === values.model)) values.model = models.some((m) => m.name === DEFAULTS.model) ? DEFAULTS.model : models[0].name;
   return { values, csvText, csvSource: loaded.csvSource };
 }
+const BOOL_QUERY_KEYS = ['thinking', 'offPeak', 'softwareOn'];
+const ENUM_QUERY_KEYS = { docLang: ['pl', 'en'], cloudMode: ['247', 'work'], lang: ['pl', 'en'] };
+function isDefaultScenario(s) {
+  return Object.keys(DEFAULTS).every((k) => s && s[k] === DEFAULTS[k]);
+}
+function parseScenarioQuery(search, models) {
+  const out = {};
+  if (!search) return out;
+  const params = typeof search === 'string' ? new URLSearchParams(search) : search;
+  NUM_FIELDS.forEach((id) => {
+    if (!params.has(id)) return;
+    const res = validateField(id, params.get(id));
+    if (res.valid) out[id] = res.value;
+  });
+  TEXT_FIELDS.forEach((id) => {
+    if (!params.has(id)) return;
+    const v = params.get(id).trim().slice(0, 200);
+    if (v) out[id] = v;
+  });
+  BOOL_QUERY_KEYS.forEach((id) => {
+    if (!params.has(id)) return;
+    const raw = params.get(id).trim();
+    if (raw === '1' || raw === 'true') out[id] = true;
+    else if (raw === '0' || raw === 'false') out[id] = false;
+  });
+  Object.entries(ENUM_QUERY_KEYS).forEach(([id, allowed]) => {
+    if (!params.has(id)) return;
+    const raw = params.get(id).trim();
+    if (allowed.includes(raw)) out[id] = raw;
+  });
+  if (params.has('model')) {
+    const raw = params.get('model').trim();
+    if ((models || []).some((m) => m.name === raw)) out.model = raw;
+  }
+  return out;
+}
+// The scenario a shared link describes: the link lists only non-default values, so the rest are the defaults, not
+// whatever this browser has saved. Only a language in the address leaves the saved scenario alone.
+function sharedScenario(search, models) {
+  const shared = parseScenarioQuery(search, models);
+  return Object.keys(shared).some((k) => k !== 'lang') ? { ...DEFAULTS, ...shared } : shared;
+}
+// An all-default scenario still names one field, so that the link opens the defaults (see sharedScenario).
+function serializeScenarioQuery(s, keepSearch = '') {
+  const params = new URLSearchParams();
+  let named = false;
+  if (keepSearch) {
+    const cur = new URLSearchParams(keepSearch);
+    ['verify', 'pricesUrl'].forEach((k) => { if (cur.has(k)) params.set(k, cur.get(k)); });
+  }
+  if (s && s.lang === 'en') params.set('lang', 'en');
+  Object.keys(DEFAULTS).forEach((id) => {
+    if (!s || !Object.prototype.hasOwnProperty.call(s, id) || s[id] === DEFAULTS[id]) return;
+    params.set(id, typeof DEFAULTS[id] === 'boolean' ? (s[id] ? '1' : '0') : String(s[id]));
+    named = true;
+  });
+  if (!named && s) params.set('users', String(s.users));
+  const qs = params.toString();
+  return qs ? '?' + qs : '';
+}
 
 function persistScenario() {
   if (Object.keys(validateState(state)).length || App.invalidFields.size) return false;
@@ -2457,7 +2559,18 @@ function persistScenario() {
 function markDirty() {
   App.dirty = true;
   appEl.dataset.dirty = 'true';
-  persistScenario();
+  // A shared link holds only until the first edit: from then on the autosave is the newer copy.
+  if (persistScenario()) dropQuery((k) => !['lang', 'verify', 'pricesUrl'].includes(k));
+}
+function dropQuery(match) {
+  try {
+    const cur = new URLSearchParams(location.search);
+    const extra = [...cur.keys()].filter(match);
+    if (!extra.length) return;
+    extra.forEach((k) => cur.delete(k));
+    const qs = cur.toString();
+    history.replaceState(null, '', location.pathname + (qs ? '?' + qs : ''));
+  } catch (_) {}
 }
 function renderValidation() {
   const errors = new Set([...App.invalidFields, ...Object.keys(validateState(state))]);
@@ -2631,6 +2744,17 @@ function onInput(e) {
   markDirty(); render();
 }
 document.addEventListener('input', onInput);
+document.addEventListener('paste', (ev) => {
+  const node = ev.target;
+  if (!node || !NUM_FIELDS.includes(node.id)) return;
+  const raw = ((ev.clipboardData && ev.clipboardData.getData('text')) || '').trim();
+  const norm = raw.replace(/[\s\u00a0]+/g, '').replace(',', '.');
+  if (norm !== raw && EXACT_NUMBER_RE.test(norm)) {
+    ev.preventDefault();
+    node.value = norm;
+    node.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+});
 
 function applyPreset(k) { Object.assign(state, PRESETS[k]); PRESET_FIELDS.forEach((id) => App.invalidFields.delete(id)); syncInputs(true); markDirty(); render(); }
 $('presets').addEventListener('click', (e) => { const b = e.target.closest('[data-preset]'); if (b) applyPreset(b.dataset.preset); });
@@ -2644,7 +2768,10 @@ document.querySelectorAll('[data-lang]').forEach((b) => b.addEventListener('clic
 function setLang(l) {
   state.lang = l;
   try { localStorage.setItem(LS_LANG, l); } catch (_) {}
-  applyI18n(); renderModelSelect(); markDirty(); render();
+  dropQuery((k) => k === 'lang');
+  applyI18n();
+  const sb = $('shareBtn'); if (sb) sb.textContent = t(sb.dataset.copied === 'true' ? 'shareCopied' : 'shareLink');
+  renderModelSelect(); markDirty(); render();
   if (App.prices) App.prices.refresh();
 }
 
@@ -2674,7 +2801,7 @@ function withStoredPrices(text) {
     return store ? PriceSync.updateCsvText(text, PriceSync.applyOverrides(modelsFromCsv(text), store)) : text;
   } catch (_) { return text; }
 }
-function loadCsvText(text, source) {
+function loadCsvText(text, source, statusKey = 'csvLoaded') {
   try {
     text = withStoredPrices(text);
     const models = modelsFromCsv(text);
@@ -2683,7 +2810,7 @@ function loadCsvText(text, source) {
     state.models = models; state.csvSource = source; state.csvText = text;
     $('csvError').hidden = true;
     renderModelSelect(); markDirty(); render();
-    $('scenarioStatus').textContent = t('csvLoaded');
+    $('scenarioStatus').textContent = t(statusKey);
     return true;
   } catch (error) {
     $('csvError').hidden = false;
@@ -2694,21 +2821,52 @@ function loadCsvText(text, source) {
 }
 $('csvFile').addEventListener('change', (e) => { readLocalFile(e.target.files[0], loadCsvText, $('csvError'), (error) => t('csvLoadError', { error: error.message })); e.target.value = ''; });
 $('csvBtn').addEventListener('click', () => $('csvFile').click());
-$('csvReset').addEventListener('click', () => loadCsvText($('csvData').textContent, null));
+$('csvReset').addEventListener('click', () => loadCsvText($('csvData').textContent, null, 'csvRestored'));
 $('csvTemplate').addEventListener('click', () => downloadText($('csvData').textContent, 'aicalc-prices.csv', 'text/csv;charset=utf-8'));
 ['dragenter', 'dragover'].forEach((ev) => dropEl.addEventListener(ev, (e) => { e.preventDefault(); dropEl.classList.add('over'); }));
 ['dragleave', 'drop'].forEach((ev) => dropEl.addEventListener(ev, (e) => { e.preventDefault(); dropEl.classList.remove('over'); }));
 dropEl.addEventListener('drop', (e) => readLocalFile(e.dataTransfer.files[0], loadCsvText, $('csvError'), (error) => t('csvLoadError', { error: error.message })));
 
-$('scenarioReset').addEventListener('click', () => {
+function resetScenario() {
+  const dirty = !isDefaultScenario(state) || App.invalidFields.size > 0;
+  if (dirty && typeof window.confirm === 'function' && !window.confirm(t('resetConfirm'))) return;
   Object.assign(state, DEFAULTS); App.invalidFields.clear();
   renderModelSelect(); syncInputs(true); render();
   persistScenario();
+  try { history.replaceState(null, '', location.pathname + (new URLSearchParams(location.search).has('verify') ? '?verify=1' : '')); } catch (_) {}
   $('scenarioStatus').textContent = t('scenarioResetDone');
+  $('live').textContent = t('scenarioResetDone');
+}
+$('scenarioReset').addEventListener('click', resetScenario);
+let shareTimer = null;
+$('shareBtn').addEventListener('click', () => {
+  const btn = $('shareBtn');
+  const qs = serializeScenarioQuery(state, location.search);
+  const base = location.origin && location.origin !== 'null' ? location.origin + location.pathname : location.href.split('?')[0].split('#')[0];
+  const url = base + qs;
+  try { history.replaceState(null, '', location.pathname + qs); } catch (_) {}
+  btn.dataset.copied = 'true';
+  btn.dataset.url = url;
+  btn.textContent = t('shareCopied');
+  clearTimeout(shareTimer);
+  shareTimer = setTimeout(() => { delete btn.dataset.copied; btn.textContent = t('shareLink'); }, 1800);
+  const fallback = () => {
+    try {
+      const ta = el('textarea', { readonly: '', style: 'position:fixed;opacity:0;pointer-events:none' });
+      ta.value = url; document.body.append(ta); ta.select(); document.execCommand('copy'); ta.remove();
+    } catch (_) {}
+  };
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') navigator.clipboard.writeText(url).catch(fallback);
+  else fallback();
+  $('live').textContent = t('shareAnnounce');
 });
 $('runChecks').addEventListener('click', showChecks);
 
 document.addEventListener('keydown', (e) => {
+  if (e.altKey && !e.ctrlKey && !e.metaKey && (e.code === 'KeyR' || e.key === 'r' || e.key === 'R')) {
+    if (!dialogEl.open) { e.preventDefault(); resetScenario(); }
+    return;
+  }
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.target.closest?.('input, select, textarea')) return;
   if (dialogEl.open) return;
@@ -2725,10 +2883,11 @@ window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer
 (function init() {
   const css = getComputedStyle(document.documentElement);
   const token = (name) => css.getPropertyValue(name).trim();
-  for (const [key, name] of Object.entries({ api: '--blue', cloud: '--green', own: '--play-grape', small: '--play-berry', accent: '--yellow-600', ink: '--ink', ink3: '--ink-3', line: '--line', surface: '--surface' })) COLORS[key] = token(name);
+  for (const [key, name] of Object.entries({ api: '--green', cloud: '--blue', own: '--play-grape', small: '--play-berry', accent: '--yellow-600', yellow: '--yellow', ink: '--ink', ink3: '--ink-3', line: '--line', surface: '--surface' })) COLORS[key] = token(name);
   Object.assign(CHART_TYPE, { mono: token('--font-mono'), sans: token('--font-sans'), tickSize: token('--chart-tick-size'), labelSize: token('--chart-label-size'), tickAlign: token('--chart-tick-align'), xAlign: token('--chart-x-align') });
   for (const [id, rule] of Object.entries(FIELD_SCHEMA)) {
     const input = $(id); input.min = rule.min; input.max = rule.max; input.step = rule.integer ? '1' : 'any';
+    if (!input.getAttribute('inputmode')) input.setAttribute('inputmode', rule.integer ? 'numeric' : 'decimal');
   }
   TEXT_FIELDS.forEach((id) => $(id).maxLength = 200);
   let preferredLang;
@@ -2737,7 +2896,6 @@ window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer
   Object.assign(T.en, PriceUI.STRINGS.en);
   state.csvText = withStoredPrices($('csvData').textContent);
   state.models = modelsFromCsv(state.csvText);
-  if (preferredLang) state.lang = preferredLang;
   try {
     const saved = localStorage.getItem(LS_SCENARIO);
     if (saved) {
@@ -2746,9 +2904,12 @@ window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer
       Object.assign(state, loaded.values, { models: modelsFromCsv(csvText), csvText, csvSource: loaded.csvSource });
     }
   } catch (_) { try { localStorage.removeItem(LS_SCENARIO); } catch (_e) {} }
+  if (preferredLang) state.lang = preferredLang;
   // An NBP rate accepted in the "Ceny modeli" panel of another page replaces this page's rate once.
   const takenFx = PriceUI.takeFx('index');
   if (takenFx !== null) { state.fx = takenFx; persistScenario(); }
+  // URL query overrides (?lang=pl|en and ?users=...) win over stored values without clobbering localStorage until edited.
+  Object.assign(state, sharedScenario(location.search, state.models));
   applyI18n();
   renderModelSelect();
   syncInputs();
@@ -2771,7 +2932,7 @@ window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer
       ticker.hidden = !scrolledPast; ticker.setAttribute('aria-hidden', String(!scrolledPast));
     }, { root: $('resultsPanel'), threshold: 0 }).observe($('options'));
   }
-  if (new URLSearchParams(location.search).has('verify')) { $('checksPanel').open = true; showChecks(); }
+  if (new URLSearchParams(location.search).has('verify')) { $('checksPanel').hidden = false; $('checksPanel').open = true; showChecks(); }
 })();
 </script>
 </body>
