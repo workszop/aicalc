@@ -416,6 +416,14 @@ for (const lang of ['pl', 'en']) {
   assert.ok(!/\{n\}/.test(run(`T.${lang}.aPaybackNever`)), 'never template has no placeholder');
 }
 
+// Chart axis: round steps, and no more than one step of empty space above the data
+assert.equal(JSON.stringify(run('niceTicks(540000)')), '[0,200000,400000,600000]');
+assert.equal(JSON.stringify(run('niceTicks(0)')), '[0,1]');
+for (const max of [3, 999, 1000, 87000, 1.8e6, 2.5e9]) {
+  const ticks = run(`niceTicks(${max})`), top = ticks[ticks.length - 1];
+  assert.ok(top >= max && top - ticks[1] < max && ticks.length <= 6, `axis for ${max}: ${ticks}`);
+}
+
 // Deferred minors: singular/plural phrases, software-off copy, tie verdict
 for (const lang of ['pl', 'en']) for (const key of ['usersOne', 'usersMany', 'monthsOne', 'monthsMany', 'verdictTie', 'modelsNoteNoSoft', 'chartTimeSubNoSoft'])
   assert.equal(typeof run(`T.${lang}.${key}`), 'string', `${lang}.${key}`);

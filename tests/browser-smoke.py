@@ -120,6 +120,20 @@ CAPACITY_SMOKE_SCRIPT = r"""
       expect(blank(card.dataset[name]), `${key}: unavailable ${name} dataset must be blank`);
     }
     expect(card.fields.status, `${key}: unavailable status text is empty`);
+    // Cumulative chart: a takeaway naming the cheapest total, every line named at its end, a scale that fits the data.
+    const svg = document.querySelector('#chartTime svg');
+    const lines = [...svg.querySelectorAll('path[data-series]')].map((n) => n.dataset.series).sort();
+    const named = [...svg.querySelectorAll('text[data-end]')].map((n) => n.dataset.end).sort();
+    expect(lines.length >= 2 && lines.join() === named.join(), `chart lines ${lines} are not all named at their ends (${named})`);
+    const heavy = [...svg.querySelectorAll('path[data-series]')].filter((n) => n.getAttribute('stroke-width') === '3.5');
+    expect(heavy.length === 1, 'exactly one line is emphasised');
+    expect(document.querySelector('#chartTakeaway').textContent.includes({ api: 'API', cloud: 'Chmura GPU', small: 'Dell GB10', own: 'Własny serwer' }[heavy[0].dataset.series]), 'the takeaway does not name the emphasised line');
+    const plot = svg.querySelector('rect[tabindex]');
+    plot.dispatchEvent(new FocusEvent('focus'));
+    const tip = document.querySelector('#chartTime .tip'), tipBox = tip.getBoundingClientRect();
+    expect(tip.querySelectorAll('.row').length === lines.length && [...tip.querySelectorAll('.row > *')].every((n) => n.getBoundingClientRect().right <= tipBox.right + 0.5 && n.getBoundingClientRect().height < 30), 'the hover box does not hold one line per option');
+    plot.dispatchEvent(new FocusEvent('blur'));
+    expect(document.querySelectorAll('#crossList li').length === JSON.parse(app.dataset.crossovers).length, 'crossing list does not match the crossings');
     // Task 6: an unavailable option stays in the summary bars and the chart legend, marked as such.
     const bar = document.querySelector(`#bars .bar-row[data-path="${key}"]`);
     expect(bar && bar.dataset.unavailable === 'true', `${key}: unavailable bar row missing`);

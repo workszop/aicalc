@@ -261,16 +261,20 @@ main { display: grid; grid-template-columns: var(--sidebar-width) minmax(0, 1fr)
 .chart-card { padding: 20px 20px 14px; }
 .chart-title { font-family: var(--font-display); font-weight: 600; font-size: var(--h4); margin: 0 0 4px; color: var(--ink); }
 .chart-sub { font-size: var(--caption); color: var(--ink-3); margin: 0 0 var(--sp-3); }
-.legend { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 6px; font-size: var(--caption); color: var(--ink-2); }
+.chart-takeaway { margin: 0 0 var(--sp-3); font-weight: 600; color: var(--ink); line-height: 1.4; }
+/* Text over a line keeps a rim of the card colour, so it stays readable. */
+.chart-halo { paint-order: stroke; stroke: var(--paper-2); stroke-width: 4px; stroke-linejoin: round; }
+.legend:empty, .cross-list:empty { display: none; }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; margin: var(--sp-2) 0; font-size: var(--caption); color: var(--ink-2); }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
-.legend svg { display: block; }
 .chart-wrap { position: relative; width: 100%; }
-.chart-wrap svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chart-wrap > svg { display: block; width: 100%; height: auto; overflow: visible; }
 .tip { position: absolute; pointer-events: none; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-sm);
-  box-shadow: var(--shadow-md); padding: 8px 10px; font-size: var(--small-size); color: var(--ink-2); min-width: 170px; z-index: 5; transition: opacity .1s; }
-.tip .tip-head { font-family: var(--font-mono); font-size: var(--label-size); color: var(--ink-3); margin-bottom: 4px; }
+  box-shadow: var(--shadow-md); padding: 8px 10px; font-size: var(--small-size); color: var(--ink-2); min-width: 170px; white-space: nowrap; z-index: 5; transition: opacity .1s; }
+.tip .tip-head { font-family: var(--font-sans); font-size: var(--label-size); color: var(--ink-3); margin-bottom: 4px; }
 .tip .row { display: flex; align-items: center; gap: 8px; padding: 1px 0; }
-.tip .row b { color: var(--ink); font-weight: 600; font-family: var(--font-mono); margin-left: auto; padding-left: 10px; }
+.tip .row b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; margin-left: auto; padding-left: 10px; }
+.tip .row svg { flex: none; }
 details.data-table { margin-top: 6px; font-size: var(--caption); color: var(--ink-2); }
 details.data-table summary { cursor: pointer; color: var(--ink-3); font-family: var(--font-sans); font-weight: 600; font-size: var(--label-size); letter-spacing: 0; text-transform: none; }
 
@@ -338,6 +342,7 @@ button.link { background: none; border: 0; padding: 0; font: inherit; color: inh
 #app[data-state="invalid"] #answers,
 #app[data-state="invalid"] #chartTime,
 #app[data-state="invalid"] #legendTime,
+#app[data-state="invalid"] #chartTakeaway,
 #app[data-state="invalid"] #crossList,
 #app[data-state="invalid"] details.data-table,
 #app[data-state="invalid"] #tableTime { display: none; }
@@ -419,7 +424,6 @@ button.link { background: none; border: 0; padding: 0; font: inherit; color: inh
 .opt-capacity-more { padding: var(--sp-2) var(--sp-3); }
 .opt-capacity-more .line { font-size: var(--small-size); }
 .bar-row[data-unavailable="true"] .bar-label { opacity: .7; }
-.legend-unavailable { opacity: .7; }
 #presets { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
 #presets button { font-family: var(--font-sans); font-weight: 700; font-size: var(--pill-sm-size); padding: 8px 14px; border-radius: var(--r-pill); border: 1.5px solid var(--line-strong); background: var(--surface); color: var(--ink); cursor: pointer; transition: background-color .2s, color .2s, border-color .2s; }
 #presets button:hover { background: var(--paper-2); }
@@ -471,9 +475,10 @@ button.link { background: none; border: 0; padding: 0; font: inherit; color: inh
 td.src { white-space: nowrap; color: var(--ink-3); font-size: var(--small-size); }
 td.src a { color: var(--blue); font-weight: 700; text-decoration: none; }
 td.src a:hover { text-decoration: underline; }
-.cross-list { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: var(--sp-2) 0 0; font-size: var(--small-size); color: var(--ink-3); }
-.cross-list .cross-lead { font-weight: 700; color: var(--ink); }
-.cross-list .cross-item::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; border: 2px solid var(--blue); margin-right: 5px; vertical-align: middle; }
+.cross-list { list-style: none; display: grid; gap: 4px; margin: var(--sp-2) 0 var(--sp-2); padding: 0; font-size: var(--small-size); color: var(--ink-2); }
+.cross-list li { display: grid; grid-template-columns: 11px auto minmax(0, 1fr); gap: 8px; align-items: baseline; }
+.cross-list li::before { content: ''; width: 7px; height: 7px; border-radius: 50%; border: 2px solid var(--ink); background: var(--surface); }
+.cross-list b { color: var(--ink); white-space: nowrap; }
 details.panel:not(.settings-section) > summary { background: var(--paper-2); }
 details.panel:not(.settings-section)[open] > summary { border-bottom: 1px solid var(--line); margin-bottom: var(--sp-4); }
 .adv-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--sp-6); }
@@ -877,9 +882,10 @@ summary:focus-visible, #resultsPanel:focus-visible { outline: 3px solid transpar
         <p class="chart-sub" data-t="chartTimeSub"></p>
       </div>
       <div class="card-body">
-      <div class="legend" id="legendTime"></div>
+      <p class="chart-takeaway" id="chartTakeaway"></p>
       <div class="chart-wrap" id="chartTime"></div>
-      <p class="cross-list" id="crossList"></p>
+      <div class="legend" id="legendTime"></div>
+      <ul class="cross-list" id="crossList"></ul>
       <details class="data-table"><summary data-t="showData"></summary><div class="table-wrap" id="tableTime"></div></details>
       </div>
     </div>
@@ -1031,9 +1037,9 @@ const SOURCES = {
 
 const T = {
   pl: {
-    crossLead: 'Przecięcia kosztów:',
+    chartTakeaway: 'Najmniej po {n} {months}: {name}, łącznie {total}.', chartAxis: 'Łącznie, PLN', chartReplace: 'Skok linii w górę to wymiana sprzętu, czyli kolejny zakup.',
     groupScenario: 'Scenariusz', groupOptions: 'Opcje kosztowe', groupMore: 'Więcej', metaOff: 'wyłączone', metaPerDay: '/dzień',
-    crossAt: 'm. {m}',
+    crossAt: '{m} mies.', crossText: '{cheap} zaczyna wychodzić taniej niż {dear}',
     apiCapacity: 'Skalowanie po stronie dostawcy – bez limitu użytkowników.', changeUsers: 'Zmień liczbę użytkowników',
     yes: 'tak', no: 'nie',
         softwareOn: 'Uwzględnij koszt\noprogramowania AI', softwareOff: 'bez oprogramowania',
@@ -1083,9 +1089,9 @@ const T = {
     aPaybackNever: 'Własny serwer nie zwraca się wobec chmury w ciągu 10 lat.', aPaybackSmallNever: 'Dell GB10 nie zwraca się wobec chmury w ciągu 10 lat.',
     aUnavailable: 'Dell GB10 jest niedostępny przy tej liczbie użytkowników.', aApiUnavailable: 'Wybrany model API nie obsłuży tego zapytania.',
     usersUnit: 'użytk.', monthsUnit: 'mies.', usersWord: 'użytkowników', monthsWord: 'miesiącach', usersOne: 'użytkowniku', usersMany: 'użytkownikach', monthsOne: 'miesiącu', monthsMany: 'miesiącach', never: 'nie w ciągu 10 lat', apiNever: 'nigdy (już 1 osoba)', apiAlways: 'co najmniej 20 000 użytkowników',
-    chartTime: 'Koszt narastająco w czasie', chartTimeSub: 'Dell GB10 i własny serwer startują od ceny sprzętu i licencji oprogramowania. Co okres wymiany sprzętu doliczamy kolejny zakup sprzętu; licencja jest jednorazowa.',
+    chartTime: 'Koszt narastająco w czasie', chartTimeSub: 'Im niżej linia, tym mniej wydasz łącznie. Dell GB10 i własny serwer zaczynają wysoko, bo sprzęt i licencję kupujesz na start. API i chmurę płacisz co miesiąc.',
     showData: 'Pokaż dane', monthLabel: 'Miesiąc',
-    modelsNoteNoSoft: 'Kwoty miesięczne zawierają stałą infrastrukturę API, bez warstwy oprogramowania. Tokeny są szacowane dla rodziny tokenizera danego modelu.', chartTimeSubNoSoft: 'Dell GB10 i własny serwer startują od ceny sprzętu. Co okres wymiany sprzętu doliczamy kolejny zakup sprzętu.',
+    modelsNoteNoSoft: 'Kwoty miesięczne zawierają stałą infrastrukturę API, bez warstwy oprogramowania. Tokeny są szacowane dla rodziny tokenizera danego modelu.', chartTimeSubNoSoft: 'Im niżej linia, tym mniej wydasz łącznie. Dell GB10 i własny serwer zaczynają wysoko, bo sprzęt kupujesz na start. API i chmurę płacisz co miesiąc.',
     secModels: 'Porównaj wszystkie modele API', modelsNote: 'Kwoty miesięczne zawierają oprogramowanie RAG jako SaaS i stałą infrastrukturę API. Tokeny są szacowane dla rodziny modelu, nie liczone uruchomieniem tokenizerów. Kliknij wiersz, aby wybrać model.',
     thModel: 'Model', thTok: 'Tokeny we / wy', thIn: 'We $/1M', thOut: 'Wy $/1M', thReq: 'Zapytanie', thMonth: 'Miesięcznie', thVs: 'Na tle GPU', thChecked: 'Sprawdzono', thAction: 'Wybór', modelPick: 'Wybierz', modelCurrent: 'wybrany', modelPickAria: 'Wybierz model {model}', sourceLink: 'źródło',
     vsCheaper: 'tańsze niż każda opcja GPU', vsDearer: 'droższe niż każda opcja GPU', vsMid: 'pomiędzy',
@@ -1098,9 +1104,9 @@ const T = {
     live: 'API {api}, chmura {cloud}, własny serwer {own}, Dell GB10 {small} miesięcznie.',
   },
   en: {
-    crossLead: 'Cost crossings:',
+    chartTakeaway: 'Lowest after {n} {months}: {name}, {total} in total.', chartAxis: 'Total, PLN', chartReplace: 'A jump in a line is a hardware replacement: another purchase.',
     groupScenario: 'Scenario', groupOptions: 'Cost options', groupMore: 'More', metaOff: 'off', metaPerDay: '/day',
-    crossAt: 'mo {m}',
+    crossAt: '{m} mo.', crossText: '{cheap} becomes cheaper than {dear}',
     apiCapacity: 'Scales on the provider side – no user cap.', changeUsers: 'Change the number of users',
     yes: 'yes', no: 'no',
         softwareOn: 'Include\nAI software cost', softwareOff: 'software excluded',
@@ -1150,9 +1156,9 @@ const T = {
     aPaybackNever: 'An own server does not pay back against cloud within 10 years.', aPaybackSmallNever: 'Dell GB10 does not pay back against cloud within 10 years.',
     aUnavailable: 'Dell GB10 is unavailable at this number of users.', aApiUnavailable: 'The selected API model cannot serve this request.',
     usersUnit: 'users', monthsUnit: 'mo.', usersWord: 'users', monthsWord: 'months', usersOne: 'user', usersMany: 'users', monthsOne: 'month', monthsMany: 'months', never: 'not within 10 years', apiNever: 'never (even 1 user)', apiAlways: 'at least 20,000 users',
-    chartTime: 'Cumulative cost over time', chartTimeSub: 'Dell GB10 and own server start at the hardware price plus the software licence. Hardware is bought again each replacement period; the licence is one-off.',
+    chartTime: 'Cumulative cost over time', chartTimeSub: 'The lower the line, the less you spend in total. Dell GB10 and own server start high because you buy the hardware and the licence up front. API and cloud are paid monthly.',
     showData: 'Show data', monthLabel: 'Month',
-    modelsNoteNoSoft: 'Monthly amounts include the fixed API infrastructure, without the software layer. Tokens are estimated for the model family tokenizer.', chartTimeSubNoSoft: 'Dell GB10 and own server start at the hardware price. Hardware is bought again each replacement period.',
+    modelsNoteNoSoft: 'Monthly amounts include the fixed API infrastructure, without the software layer. Tokens are estimated for the model family tokenizer.', chartTimeSubNoSoft: 'The lower the line, the less you spend in total. Dell GB10 and own server start high because you buy the hardware up front. API and cloud are paid monthly.',
     secModels: 'Compare all API models', modelsNote: 'Monthly amounts include the RAG software as SaaS and the fixed API infrastructure. Tokens are estimated for the model family, not measured by running each tokenizer. Click a row to select the model.',
     thModel: 'Model', thTok: 'Tokens in / out', thIn: 'In $/1M', thOut: 'Out $/1M', thReq: 'Request', thMonth: 'Monthly', thVs: 'Vs GPU', thChecked: 'Checked', thAction: 'Choice', modelPick: 'Select', modelCurrent: 'selected', modelPickAria: 'Select model {model}', sourceLink: 'source',
     vsCheaper: 'cheaper than every GPU option', vsDearer: 'dearer than every GPU option', vsMid: 'in between',
@@ -1747,6 +1753,13 @@ function verdict(result) {
   return { winner, monthly, runnerUp, savingsPct, recommended, recommendedMonthly: recommended ? monthlyOf(recommended) : null };
 }
 
+// Round steps (1, 2 or 5 times a power of ten) and an axis that ends just above the data.
+function niceTicks(max, count = 4) {
+  if (!(max > 0)) return [0, 1];
+  const raw = max / count, p = Math.pow(10, Math.floor(Math.log10(raw)));
+  const step = [1, 2, 5, 10].map((n) => n * p).find((v) => v >= raw * (1 - 1e-9));
+  return Array.from({ length: Math.ceil(max / step - 1e-9) + 1 }, (_, i) => i * step);
+}
 function crossovers(series) {
   const usable = series.filter((s) => Array.isArray(s.ys) && s.ys.length > 1);
   const out = [];
@@ -2071,7 +2084,6 @@ function render() {
   const verdictVars = { users: fmtNum(s.users), usersWord: usersPhrase(s.users), winner: t(v.winner + 'Path'), monthly: money(v.monthly, 0), pct: pct(v.savingsPct || 0), runnerUp: t((v.runnerUp || '') + 'Path'), from: fmtNum(s.smallRecommendFrom), recommended: t((v.recommended || '') + 'Path'), recMonthly: money(v.recommendedMonthly || 0, 0) };
   $('verdict').textContent = t(v.recommended ? 'verdictRecommended' : !v.runnerUp ? 'verdictSingle' : v.savingsPct < 0.005 ? 'verdictTie' : 'verdictText', verdictVars);
   document.querySelector('[data-t="modelsNote"]').textContent = t(s.softwareOn ? 'modelsNote' : 'modelsNoteNoSoft');
-  document.querySelector('[data-t="chartTimeSub"]').textContent = t(s.softwareOn ? 'chartTimeSub' : 'chartTimeSubNoSoft');
   const answers = [];
   if (!api.eligible) answers.push(t('aApiUnavailable'));
   else {
@@ -2140,9 +2152,9 @@ function renderCharts(m, api, cloud, own, small) {
   const s = state;
   const base = [
     { key: 'api', color: COLORS.api, short: t('apiPath'), label: t('apiPath') + ' · ' + m.name },
-    { key: 'cloud', color: COLORS.cloud, dash: '7 4', short: t('cloudPath'), label: t('cloudPath') + ' · ' + s.cloudGpu },
+    { key: 'cloud', color: COLORS.cloud, short: t('cloudPath'), label: t('cloudPath') + ' · ' + s.cloudGpu },
     { key: 'small', color: COLORS.small, short: t('smallShort'), label: t('smallPath') + ' · ' + s.smallGpu },
-    { key: 'own', color: COLORS.own, dash: '2 4', short: t('ownPath'), label: t('ownPath') + ' · ' + s.ownGpu },
+    { key: 'own', color: COLORS.own, short: t('ownPath'), label: t('ownPath') + ' · ' + s.ownGpu },
   ];
   const hz = Math.max(6, Math.round(s.horizon));
   const ms = Array.from({ length: hz + 1 }, (_, i) => i);
@@ -2151,14 +2163,30 @@ function renderCharts(m, api, cloud, own, small) {
     const eligible = costs[b.key].eligible !== false;
     return { ...b, unavailable: !eligible, ys: eligible ? ms.map((mo) => cumulativeCost(b.key, costs[b.key], mo)) : [] };
   });
-  renderLegend($('legendTime'), series);
+  // Lines are named at their ends, so the legend only lists an option that has no line.
+  renderLegend($('legendTime'), series.filter((b) => b.unavailable));
+  const drawn = series.filter((b) => !b.unavailable);
+  const best = drawn.reduce((a, b) => (b.ys[hz] < a.ys[hz] ? b : a));
+  const takeaway = t('chartTakeaway', { n: hz, months: t('monthsMany'), name: best.short, total: money(best.ys[hz], 0) });
+  $('chartTakeaway').textContent = takeaway;
   const cross = crossovers(series);
-  const shortOf = (key) => (base.find((b) => b.key === key) || {}).short || key;
-  const markers = cross.map((c, i) => ({ month: c.month, value: c.value, flip: i % 2 === 1, label: t('crossAt', { m: Math.ceil(c.month) }) }));
-  const list = $('crossList');
-  if (list) list.replaceChildren(...(cross.length ? [el('span', { class: 'cross-lead' }, t('crossLead'))] : []), ...cross.map((c) => el('span', { class: 'cross-item' }, `${shortOf(c.a)} × ${shortOf(c.b)} · ${t('crossAt', { m: Math.ceil(c.month) })}`)));
+  const byKey = (key) => series.find((b) => b.key === key);
+  // Which of the pair is cheaper once the lines have crossed (the month is rounded, so step past it if needed).
+  const crossText = (c) => {
+    const a = byKey(c.a), b = byKey(c.b), sign = (k) => Math.sign(a.ys[k] - b.ys[k]);
+    let k = Math.ceil(c.month);
+    if (k < hz && (k === 0 || sign(k) === sign(k - 1))) k += 1;
+    const [cheap, dear] = sign(k) < 0 ? [a, b] : [b, a];
+    return t('crossText', { cheap: cheap.short, dear: dear.short });
+  };
+  const sorted = [...cross].sort((a, b) => a.month - b.month);
+  const markers = sorted.map((c) => ({ month: c.month, value: c.value, label: t('crossAt', { m: Math.ceil(c.month) }) }));
+  const items = sorted.map((c) => { const li = el('li', {}); li.append(el('b', {}, t('crossAt', { m: Math.ceil(c.month) })), el('span', {}, crossText(c))); return li; });
+  $('crossList').replaceChildren(...items);
+  const replaced = [own, small].some((c) => c.eligible !== false && c.capex > 0 && c.replacementMonths < hz);
+  document.querySelector('[data-t="chartTimeSub"]').textContent = t(s.softwareOn ? 'chartTimeSub' : 'chartTimeSubNoSoft') + (replaced ? ' ' + t('chartReplace') : '');
   appEl.dataset.crossovers = JSON.stringify(cross.map((c) => [c.a, c.b, c.month]));
-  lineChart($('chartTime'), { xs: ms, series, xFmt: (v) => String(v), xHead: t('monthLabel'), markers });
+  lineChart($('chartTime'), { xs: ms, series, xFmt: (v) => String(v), xHead: t('monthLabel'), markers, title: takeaway, best: best.key });
   dataTable($('tableTime'), ms, series, t('monthLabel'), (v) => String(v));
 }
 
@@ -2311,70 +2339,84 @@ function openAssumptions() {
 }
 
 // ─── Charts ───
+// Options that cannot be drawn: name and reason chip (the drawn ones are named at the end of their line).
 function renderLegend(box, series) {
   box.replaceChildren(...series.map((s) => {
-    const sp = el('span', { 'data-series': s.key, 'data-unavailable': String(Boolean(s.unavailable)) });
-    if (s.unavailable) sp.classList.add('legend-unavailable');
-    const sv = svgEl('svg', { width: 22, height: 10 });
-    sv.append(svgEl('line', { x1: 1, y1: 5, x2: 21, y2: 5, stroke: s.color, 'stroke-width': 2.5, 'stroke-dasharray': s.dash || '', 'stroke-linecap': 'round' }));
-    sp.append(sv, document.createTextNode(s.label));
-    if (s.unavailable) sp.append(document.createTextNode(' · '), el('span', { class: 'edu-chip chip-warn' }, t('unavailable')));
+    const sp = el('span', { 'data-series': s.key, 'data-unavailable': 'true' });
+    sp.append(el('span', {}, s.short), el('span', { class: 'edu-chip chip-warn' }, t('unavailable')));
     return sp;
   }));
 }
-function niceMax(v) {
-  if (v <= 0) return 1;
-  const p = Math.pow(10, Math.floor(Math.log10(v)));
-  const n = v / p;
-  return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p;
-}
-function lineChart(wrap, { xs, series: allSeries, xFmt, xHead, height = 280, markers = [] }) {
+function lineChart(wrap, { xs, series: allSeries, xFmt, xHead, height = 290, markers = [], title = '', best = '' }) {
   wrap.replaceChildren();
   const series = allSeries.filter((s) => s.ys && s.ys.length === xs.length);
-  const W = Math.max(300, wrap.clientWidth || 500), H = height;
-  const pad = { l: 80, r: 112, t: 12, b: 30 };
+  const W = wrap.clientWidth || 500, H = height;
+  const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': title });
+  wrap.append(svg);
+  const text = (attrs, str) => { const n = svgEl('text', { 'font-size': CHART_TYPE.tickSize, fill: COLORS.ink3, 'font-family': CHART_TYPE.sans, ...attrs }); n.textContent = str; svg.append(n); return n; };
+  const yTicks = niceTicks(Math.max(...series.flatMap((s) => s.ys)));
+  const yMax = yTicks[yTicks.length - 1];
+  // Axis and end labels are measured first; the plot takes the width that is left.
+  const yLabels = yTicks.map((v) => text({ 'text-anchor': 'end' }, moneyShort(v)));
+  const last = xs.length - 1, roomy = W >= 440;
+  const ends = series.map((s) => {
+    const n = text({ 'font-size': CHART_TYPE.labelSize, fill: COLORS.ink, 'font-weight': s.key === best ? 700 : 400, 'data-end': s.key }, s.short + (roomy ? ' ' + moneyShort(s.ys[last]) : ''));
+    return { s, n };
+  });
+  const widest = (nodes) => Math.max(...nodes.map((n) => n.getComputedTextLength()));
+  const pad = { l: Math.ceil(widest(yLabels)) + 10, r: Math.ceil(widest(ends.map((e) => e.n))) + 22, t: 30, b: 28 };
   const iw = W - pad.l - pad.r, ih = H - pad.t - pad.b;
-  const yMax = niceMax(Math.max(...series.flatMap((s) => s.ys)) * 1.05);
-  const xMin = xs[0], xMax = xs[xs.length - 1];
+  const xMin = xs[0], xMax = xs[last];
   const X = (v) => pad.l + (v - xMin) / (xMax - xMin || 1) * iw;
   const Y = (v) => pad.t + ih - v / yMax * ih;
-  const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': series.map((s) => s.label).join(', ') });
-  // grid + y ticks
-  for (let i = 0; i <= 4; i++) {
-    const v = yMax * i / 4, y = Y(v);
-    svg.append(svgEl('line', { x1: pad.l, x2: pad.l + iw, y1: y, y2: y, stroke: COLORS.line, 'stroke-width': 1, opacity: .9 }));
-    const tx = svgEl('text', { x: pad.l - 8, y: y + 4, 'text-anchor': CHART_TYPE.tickAlign, 'font-size': CHART_TYPE.tickSize, fill: COLORS.ink3, 'font-family': CHART_TYPE.mono });
-    tx.textContent = moneyShort(v); svg.append(tx);
-  }
-  // x ticks
-  const ticks = 5;
-  for (let i = 0; i <= ticks; i++) {
-    const v = xMin + (xMax - xMin) * i / ticks;
-    const tx = svgEl('text', { x: X(v), y: H - 8, 'text-anchor': CHART_TYPE.xAlign, 'font-size': CHART_TYPE.tickSize, fill: COLORS.ink3, 'font-family': CHART_TYPE.mono });
-    tx.textContent = xFmt(Math.round(v)); svg.append(tx);
-  }
-  // lines
-  series.forEach((s) => {
-    const d = xs.map((x, i) => (s.step && i ? `H${X(x).toFixed(1)}V${Y(s.ys[i]).toFixed(1)}` : `${i ? 'L' : 'M'}${X(x).toFixed(1)},${Y(s.ys[i]).toFixed(1)}`)).join('');
-    svg.append(svgEl('path', { d, fill: 'none', stroke: s.color, 'stroke-width': 2.5, 'stroke-dasharray': s.dash || '', 'stroke-linejoin': 'round', 'stroke-linecap': 'round', 'data-series': s.key }));
+  text({ x: 0, y: 12 }, t('chartAxis'));
+  yTicks.forEach((v, i) => {
+    yLabels[i].setAttribute('x', pad.l - 8); yLabels[i].setAttribute('y', Y(v) + 5);
+    svg.append(svgEl('line', { x1: pad.l, x2: pad.l + iw, y1: Y(v), y2: Y(v), stroke: v ? COLORS.line : COLORS.ink3, 'stroke-width': 1 }));
   });
-  // direct labels at right end with collision avoidance
-  const ends = series.map((s) => ({ s, y0: Y(s.ys[s.ys.length - 1]), y: Y(s.ys[s.ys.length - 1]) })).sort((a, b) => a.y - b.y);
-  for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 16) ends[i].y = ends[i - 1].y + 16;
-  ends.forEach(({ s, y0, y }) => {
-    svg.append(svgEl('line', { x1: pad.l + iw, y1: y0, x2: pad.l + iw + 6, y2: y, stroke: s.color, 'stroke-width': 1.5 }));
-    const tx = svgEl('text', { x: pad.l + iw + 9, y: y + 4, 'font-size': CHART_TYPE.labelSize, fill: COLORS.ink, 'font-family': CHART_TYPE.sans });
-    tx.textContent = s.short; svg.append(tx);
+  // x ticks on whole quarters or years, with the unit on the last one
+  const xStep = [1, 2, 3, 6, 12, 24].find((n) => (xMax - xMin) / n <= Math.min(6, iw / 34)) || 24;
+  const xTicks = xs.filter((v) => v % xStep === 0);
+  xTicks.forEach((v, i) => {
+    const end = i === xTicks.length - 1;
+    const n = text({ x: X(v), y: H - 6, 'text-anchor': CHART_TYPE.xAlign }, end ? t('crossAt', { m: v }) : xFmt(v));
+    if (end) { n.setAttribute('text-anchor', 'start'); n.setAttribute('x', X(v) - 8); }
   });
-  // crossover markers (high-contrast yellow badge with dark ink text)
+  // lines: the cheapest one is drawn last and slightly heavier
+  [...series].sort((a, b) => (a.key === best) - (b.key === best)).forEach((s) => {
+    const d = xs.map((x, i) => `${i ? 'L' : 'M'}${X(x).toFixed(1)},${Y(s.ys[i]).toFixed(1)}`).join('');
+    svg.append(svgEl('path', { d, fill: 'none', stroke: s.color, 'stroke-width': s.key === best ? 3.5 : 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round', 'data-series': s.key }));
+    svg.append(svgEl('circle', { cx: X(xMax), cy: Y(s.ys[last]), r: 4, fill: s.color }));
+  });
+  // end labels, moved apart when lines finish close together
+  const gap = 19;
+  ends.forEach((e) => { e.y0 = e.y = Y(e.s.ys[last]); });
+  ends.sort((a, b) => a.y - b.y);
+  ends.forEach((e, i) => { if (i) e.y = Math.max(e.y, ends[i - 1].y + gap); });
+  for (let i = ends.length - 1, max = pad.t + ih; i >= 0; i--, max -= gap) ends[i].y = Math.min(ends[i].y, max);
+  ends.forEach(({ s, n, y0, y }) => {
+    if (Math.abs(y - y0) > 2) svg.append(svgEl('line', { x1: X(xMax) + 5, y1: y0, x2: X(xMax) + 15, y2: y, stroke: s.color, 'stroke-width': 1.5 }));
+    n.setAttribute('x', X(xMax) + 18); n.setAttribute('y', y + 5);
+  });
+  // crossings: a dot on the lines and the month beside it, where it covers the least
+  const placed = [];
+  // Points every few pixels along the lines, to see what a label would hide (a purchase is almost a vertical jump).
+  const along = series.flatMap((s) => xs.slice(1).flatMap((v, i) => Array.from({ length: 12 }, (_, k) => [X(xs[i] + (v - xs[i]) * k / 12), Y(s.ys[i] + (s.ys[i + 1] - s.ys[i]) * k / 12)])));
   markers.forEach((m) => {
     const cx = X(m.month), cy = Y(m.value);
-    svg.append(svgEl('circle', { cx, cy, r: 5, fill: COLORS.yellow, stroke: COLORS.ink, 'stroke-width': 2, 'data-marker': m.month }));
-    const ty = m.flip ? cy + 24 : cy - 13;
-    const bw = Math.max(44, m.label.length * 8.6 + 10), bh = 20;
-    svg.append(svgEl('rect', { x: cx - bw / 2, y: ty - 15, width: bw, height: bh, rx: 5, fill: COLORS.yellow, stroke: COLORS.ink, 'stroke-width': 1.2 }));
-    const lab = svgEl('text', { x: cx, y: ty, 'text-anchor': 'middle', 'font-size': CHART_TYPE.tickSize, fill: COLORS.ink, 'font-family': CHART_TYPE.mono, 'font-weight': 700 });
-    lab.textContent = m.label; svg.append(lab);
+    svg.append(svgEl('circle', { cx, cy, r: 5, fill: COLORS.surface, stroke: COLORS.ink, 'stroke-width': 2, 'data-marker': m.month }));
+    const n = text({ fill: COLORS.ink, 'font-weight': 700, class: 'chart-halo' }, m.label);
+    const w = n.getComputedTextLength(), h = 16;
+    const spots = [[-w / 2, -12], [-w / 2, 24], [-w - 4, -10], [6, 22], [-w - 4, 22], [6, -10], [-w - 10, 5], [10, 5], [-w / 2, -26], [-w / 2, 38]].map(([dx, dy]) => {
+      const box = { x: cx + dx, y: cy + dy - 12, r: cx + dx + w, b: cy + dy - 12 + h };
+      const outside = box.x < pad.l || box.r > pad.l + iw + 4 || box.y < pad.t - 14 || box.b > pad.t + ih;
+      const clash = placed.some((q) => box.x < q.r + 4 && box.r > q.x - 4 && box.y < q.b && box.b > q.y);
+      const covered = along.filter(([px, py]) => px >= box.x - 2 && px <= box.r + 2 && py >= box.y - 1 && py <= box.b + 1).length;
+      return { box, dx, dy, bad: outside || clash, covered };
+    }).filter((q) => !q.bad && (markers.length <= 3 || q.covered === 0)).sort((a, b) => a.covered - b.covered);
+    if (!spots.length) { n.remove(); return; } // no free spot: the list under the chart still names it
+    n.setAttribute('x', cx + spots[0].dx); n.setAttribute('y', cy + spots[0].dy);
+    placed.push(spots[0].box);
   });
   // hover layer
   const cross = svgEl('line', { y1: pad.t, y2: pad.t + ih, stroke: COLORS.ink3, 'stroke-width': 1, opacity: 0 });
@@ -2382,7 +2424,6 @@ function lineChart(wrap, { xs, series: allSeries, xFmt, xHead, height = 280, mar
   svg.append(cross, ...dots);
   const hit = svgEl('rect', { x: pad.l, y: pad.t, width: iw, height: ih, fill: 'transparent', tabindex: 0 });
   svg.append(hit);
-  wrap.append(svg);
   const tip = el('div', { class: 'tip' }); tip.style.opacity = 0; wrap.append(tip);
   let idx = xs.length - 1;
   const show = (i) => {
@@ -2394,11 +2435,11 @@ function lineChart(wrap, { xs, series: allSeries, xFmt, xHead, height = 280, mar
     tip.replaceChildren(el('div', { class: 'tip-head' }, xHead + ': ' + xFmt(xs[idx])));
     [...series].sort((a, b) => a.ys[idx] - b.ys[idx]).forEach((s) => {
       const row = el('div', { class: 'row' });
-      const key = svgEl('svg', { width: 14, height: 6 }); key.append(svgEl('line', { x1: 0, y1: 3, x2: 14, y2: 3, stroke: s.color, 'stroke-width': 2.5, 'stroke-dasharray': s.dash ? '4 2' : '' }));
+      const key = svgEl('svg', { width: 14, height: 6 }); key.append(svgEl('line', { x1: 0, y1: 3, x2: 14, y2: 3, stroke: s.color, 'stroke-width': 2.5 }));
       row.append(key, el('span', {}, s.short), el('b', {}, money(s.ys[idx], 0)));
       tip.append(row);
     });
-    tip.style.opacity = 1;
+    tip.style.left = '0px'; tip.style.opacity = 1;
     const tw = tip.offsetWidth;
     let left = x * scale + 14; if (left + tw > wrap.clientWidth) left = x * scale - tw - 14;
     tip.style.left = Math.max(0, left) + 'px'; tip.style.top = '10px';

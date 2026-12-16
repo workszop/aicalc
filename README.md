@@ -243,7 +243,7 @@ wynoszą 0.
 
 Opcja jest przeznaczona dla małych wdrożeń: do **100 użytkowników** włącznie
 (`smallMaxUsers` = 100) GB10 bierze udział w porównaniu; od 101 karta, pasek
-w podsumowaniu i legenda wykresu oznaczają GB10 jako „Niedostępne” (karta
+w podsumowaniu i podpis pod wykresem oznaczają GB10 jako „Niedostępne” (karta
 zostaje, bez kwoty, z linkiem do zmiany liczby użytkowników). Poniżej limitu, gdy szczyt przekracza zadany limit wykorzystania,
 kalkulator dolicza kolejne sztuki GB10. Wartości przepustowości trzeba
 zmierzyć na własnym modelu przed decyzją.
@@ -457,6 +457,11 @@ Wyniki zaczynają się od werdyktu i czterech kart z kwotami miesięcznymi; przy
 jednym rzędzie). Przycisk **Szczegóły** rozwija rozbicie kosztów i pozostałe dane
 o pojemności. Pod kartami są tokeny na zapytanie, liczba zapytań, przycisk
 **Założenia i źródła** i słowniczek.
+
+Wykres „Koszt narastająco w czasie” zaczyna się od zdania, która opcja kosztuje
+łącznie najmniej na koniec horyzontu (jej linia jest grubsza). Linie są podpisane
+na końcach, a kropki oznaczają miesiąc, od którego jedna opcja zaczyna wychodzić
+taniej niż druga; pełna lista jest pod wykresem, liczby pod **Pokaż dane**.
 
 Tytuł kalkulatora stoi w nagłówku obok logo (poniżej 1341 px w `index.html` i
 1301 px na stronach pomocniczych stronę nazywa zaznaczona pozycja nawigacji, a
