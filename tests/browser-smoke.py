@@ -73,12 +73,14 @@ CAPACITY_SMOKE_SCRIPT = r"""
       expect(!box.hidden && getComputedStyle(box).display !== 'none', `${key}: capacity is hidden`);
       expect(!box.closest('details'), `${key}: capacity is inside collapsed details`);
       for (const field of requireFields ? fieldNames : ['status']) {
-        const matches = box.querySelectorAll(`[data-capacity-field="${field}"]`);
+        const matches = node.querySelectorAll(`[data-capacity-field="${field}"]`);
         expect(matches.length === 1, `${key}: capacity field ${field} is not unique`);
+        // What drives the decision stays on the card; the rest may be folded.
+        if (!requireFields || ['units', 'utilization', 'remainingUsers'].includes(field)) expect(!matches[0].closest('details'), `${key}: ${field} is folded away`);
       }
     }
     const dataset = Object.fromEntries(datasetNames.map((name) => [name, node.dataset[name] ?? null]));
-    const fields = Object.fromEntries(fieldNames.map((name) => [name, box?.querySelector(`[data-capacity-field="${name}"]`)?.textContent.trim() ?? '']));
+    const fields = Object.fromEntries(fieldNames.map((name) => [name, node.querySelector(`[data-capacity-field="${name}"]`)?.textContent.trim() ?? '']));
     return { node, box, dataset, fields };
   };
   const setInput = (id, value) => {
@@ -343,8 +345,8 @@ window.addEventListener('load', () => {
     if (!ok) failures.push(`header child ${n.tagName.toLowerCase()}.${n.className || n.id || ''} clipped: ${Math.round(r.left)},${Math.round(r.top)}-${Math.round(r.right)},${Math.round(r.bottom)} vs header ${Math.round(hb.left)},${Math.round(hb.top)}-${Math.round(hb.right)},${Math.round(hb.bottom)}`);
   });
   const results = document.querySelector('#resultsPanel');
-  const title = document.querySelector('#resultsPanel .app-title');
-  [['#resultsPanel', results], ['h1.app-title', title]].forEach(([name, n]) => {
+  const verdict = document.querySelector('#verdict');
+  [['#resultsPanel', results], ['#verdict', verdict]].forEach(([name, n]) => {
     const top = n.getBoundingClientRect().top;
     if (hb.bottom > top + 0.5) failures.push(`header bottom ${Math.round(hb.bottom)} overlaps ${name} top ${Math.round(top)}`);
   });
@@ -803,13 +805,9 @@ def check_layout_contract(parser: ContractParser, label: str) -> None:
         if len(records) != 1 or not is_descendant(records[0], "settingsPanel"):
             raise SmokeFailure(f"{label}: #{node_id} must be inside #settingsPanel")
 
-    page_heads = [
-        record
-        for record in parser.records
-        if "page-head" in str((record["attrs"] or {}).get("class", "")).split()
-    ]
-    if len(page_heads) != 1:
-        raise SmokeFailure(f"{label}: expected one compact .page-head")
+    titles = records_with_id("appTitle")
+    if len(titles) != 1 or is_descendant(titles[0], "resultsPanel"):
+        raise SmokeFailure(f"{label}: the app title must be in the bar, not above the results")
 
     toggle = required("settingsToggle")
     if tag(toggle) != "button" or toggle.get("type") != "button":

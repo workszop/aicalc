@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pl">
+<html lang="pl" data-edu-page="lab">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -49,6 +49,9 @@
         </div>
         <div class="field"><label for="f-chatsPerDay" data-t="chatsPerDay"></label><input id="f-chatsPerDay" type="number" data-field="chatsPerDay" aria-describedby="h-chatsPerDay"></div>
         <p class="hint" id="h-chatsPerDay" data-t="hChatsPerDay"></p>
+        <details class="settings-fold" id="chatSettings">
+          <summary><span data-t="chatLength"></span><span class="sum-meta" id="chatMeta"></span></summary>
+          <div class="settings-fold-body">
         <div class="field"><label for="f-inTok" data-t="inTok"></label><input id="f-inTok" type="number" data-field="inTok" aria-describedby="h-inTok"></div>
         <p class="hint" id="h-inTok" data-t="hInTok"></p>
         <div class="field"><label for="f-outTok" data-t="outTok"></label><input id="f-outTok" type="number" data-field="outTok" aria-describedby="h-outTok"></div>
@@ -59,6 +62,8 @@
             <button type="button" data-value="en" data-t="docEn"></button>
           </div>
         </div>
+          </div>
+        </details>
       </section>
 
       <section class="settings-group">
@@ -70,8 +75,9 @@
         <div class="field"><label for="f-fx" data-t="fx"></label><input id="f-fx" type="number" data-field="fx"></div>
       </section>
 
-      <section class="settings-group">
-        <h3 class="group-title" data-t="groupLocal"></h3>
+      <details class="settings-fold" id="localSettings">
+        <summary><span data-t="groupLocal"></span><span class="sum-meta" id="localMeta"></span></summary>
+        <div class="settings-fold-body">
         <div class="field"><label for="f-localCapex" data-t="localCapex"></label><input id="f-localCapex" type="number" data-field="localCapex" aria-describedby="h-localCapex"></div>
         <p class="hint" id="h-localCapex" data-t="hLocalCapex"></p>
         <div class="field"><label for="f-localAmort" data-t="localAmort"></label><input id="f-localAmort" type="number" data-field="localAmort" aria-describedby="h-localAmort"></div>
@@ -83,15 +89,12 @@
         <p class="hint" id="h-localOps" data-t="hLocalOps"></p>
         <div class="field"><label for="f-localMaxUsers" data-t="localMaxUsers"></label><input id="f-localMaxUsers" type="number" data-field="localMaxUsers" aria-describedby="h-localMaxUsers"></div>
         <p class="hint" id="h-localMaxUsers" data-t="hLocalMaxUsers"></p>
-      </section>
+        </div>
+      </details>
     </div>
   </aside>
 
   <div id="resultsPanel" tabindex="-1">
-    <div class="page-head">
-      <h1 class="app-title" data-t="seatsPageTitle"></h1>
-      <p class="edu-lead" data-t="seatsLead"></p>
-    </div>
     <p class="invalid-note" data-t="invalidNote"></p>
     <div data-results>
       <p class="verdict" id="verdict" aria-live="polite"></p>
@@ -135,7 +138,6 @@
     </section>
     <p class="hint" data-t="estimateNote"></p>
     <details class="panel" id="checksPanel" hidden></details>
-    <footer class="shortcuts" data-t="shortcuts"></footer>
     <div class="sr-only" aria-live="polite" id="live"></div>
   </div>
 </main>

@@ -115,17 +115,21 @@ assert.ok(descendants(settingsPanel, (node) => node.attrs.id === 'advancedPanel'
 const resetButton = byId('scenarioReset');
 const navBar = descendants(documentRoot, (node) => hasClass(node, 'nav') || hasClass(node, 'edu-header'))[0];
 assert.ok(resetButton && navBar && contains(navBar, resetButton), '#scenarioReset lives in the top nav');
-assert.ok(resetButton.parent === descendants(documentRoot, (node) => hasClass(node, 'js-assump'))[0].parent, '#scenarioReset sits next to the assumptions button');
 const assumpButton = descendants(documentRoot, (node) => hasClass(node, 'js-assump'))[0];
 assert.ok(assumpButton && !hasClass(assumpButton, 'pill-solid'), 'assumptions button is outlined, not solid');
+// The bar holds what acts on the whole page; a control for one part sits beside that part.
+assert.ok(contains(resultsPanel, assumpButton), 'assumptions sit with the results they explain');
+assert.ok(contains(byId('apiSettings'), byId('pricesBtn')), 'model prices sit with the model choice');
 
 const statusLine = byId('scenarioStatus');
 assert.ok(statusLine && contains(settingsPanel, statusLine), '#scenarioStatus lives in #settingsPanel');
 assert.equal(descendants(documentRoot, (node) => node.attrs.id === 'scenarioPanel').length, 0, 'scenario file panel removed');
 
-const pageHeads = descendants(documentRoot, (node) => hasClass(node, 'page-head'));
-assert.equal(pageHeads.length, 1, 'expected one compact .page-head');
-assert.ok(contains(resultsPanel, pageHeads[0]), '.page-head belongs in the results area');
+// Decluttered results: the title is in the bar and the verdict with the four prices opens the results.
+const titles = descendants(documentRoot, (node) => node.tag === 'h1');
+assert.equal(titles.length, 1, 'one h1');
+assert.ok(hasClass(titles[0], 'edu-app-title') && contains(navBar, titles[0]), 'the app title lives in the bar');
+assert.equal(descendants(documentRoot, (node) => hasClass(node, 'page-head') || hasClass(node, 'shortcuts')).length, 0, 'no page head and no shortcut line');
 
 const settingsToggle = byId('settingsToggle');
 assert.equal(settingsToggle.tag, 'button', '#settingsToggle must be a button');
@@ -180,12 +184,12 @@ assert.equal(resultsChildren[0], ticker, '#ticker is the first element in #resul
 assert.equal(descendants(ticker, (node) => node.tag === 'span' && node.attrs['data-path']).length, 4, 'ticker has four path spans');
 
 // Task 10: typography tokens, compact hero with stats, one primary button, source column
-assert.ok(/--label-size:\s*12px;/.test(html) && /--tag-size:\s*12px;/.test(html), 'label and tag tokens are 12px');
-assert.ok(/--field-label-size:\s*13px;/.test(html), 'field label token exists');
+assert.ok(!/--[\w-]+:\s*(?:\d|1[0-3])(?:\.\d+)?px;/.test(html.match(/  --app-title-size[\s\S]*?--chart-tick-align/)[0]), 'no type token is under 14px');
+assert.ok(/--field-label-size:\s*14px;/.test(html), 'field label token exists');
 assert.equal(descendants(documentRoot, (node) => hasClass(node, 'pill-solid') || hasClass(node, 'edu-btn')).length, 0, 'no solid button in static markup');
 assert.equal(descendants(documentRoot, (node) => hasClass(node, 'hero-q')).length, 0, 'ghosted Q mark removed from the hero');
 const resultsContext = descendants(documentRoot, (node) => hasClass(node, 'results-context'))[0];
-assert.ok(resultsContext && contains(descendants(documentRoot, (node) => hasClass(node, 'page-head'))[0], resultsContext), 'stats strip sits inside the page head');
+assert.ok(resultsContext && resultsChildren.indexOf(resultsContext) > resultsChildren.findIndex((node) => contains(node, options)), 'stats strip follows the cards');
 assert.ok(descendants(documentRoot, (node) => node.tag === 'th' && node.attrs['data-t'] === 'thChecked').length === 1, 'model table has a source column');
 
 // Task 11: every option card shares one structure
@@ -193,6 +197,7 @@ const optionCards = descendants(resultsPanel, (node) => hasClass(node, 'option')
 assert.equal(optionCards.length, 4, 'four option cards');
 for (const card of optionCards) {
   assert.equal(descendants(card, (n) => hasClass(n, 'opt-capacity')).length, 1, `${card.attrs.id} has one .opt-capacity`);
+  assert.equal(descendants(card, (n) => hasClass(n, 'opt-capacity-more')).length, 1, `${card.attrs.id} has one .opt-capacity-more`);
   assert.equal(descendants(card, (n) => n.tag === 'details' && hasClass(n, 'cost-breakdown')).length, 1, `${card.attrs.id} has one breakdown`);
 }
 

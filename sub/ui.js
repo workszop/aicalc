@@ -20,7 +20,6 @@ const T = {
     reset: 'Resetuj', resetDone: 'Przywrócono wartości domyślne.',
     resetConfirm: 'Przywrócić wartości domyślne? Wprowadzone zmiany zostaną utracone.',
     shareLink: 'Kopiuj link', shareCopied: 'Skopiowano link', shareAnnounce: 'Skopiowano link do scenariusza.',
-    shortcuts: 'Skróty: Alt+R resetuje stronę · L zmienia język · Esc zamyka ustawienia',
     estimateNote: 'Kwoty netto w PLN, bez VAT. To szacunki, nie oferta.',
     invalidNote: 'Popraw zaznaczone pola – wyniki wrócą, gdy wartości będą poprawne.',
     errNumber: 'Wpisz liczbę.', errInteger: 'Wpisz liczbę całkowitą.', errRange: 'Dozwolony zakres: {min}–{max}.', errEnum: 'Wybierz jedną z opcji.',
@@ -35,7 +34,6 @@ const T = {
     reset: 'Reset', resetDone: 'Defaults restored.',
     resetConfirm: 'Restore default settings? Your changes will be lost.',
     shareLink: 'Copy link', shareCopied: 'Link copied', shareAnnounce: 'Scenario link copied.',
-    shortcuts: 'Shortcuts: Alt+R resets the page · L switches language · Esc closes settings',
     estimateNote: 'Net amounts in PLN, excluding VAT. These are estimates, not quotes.',
     invalidNote: 'Fix the highlighted fields – the results come back once the values are valid.',
     errNumber: 'Enter a number.', errInteger: 'Enter a whole number.', errRange: 'Allowed range: {min}–{max}.', errEnum: 'Choose one of the options.',
@@ -250,6 +248,8 @@ function renderNav(current, opts = {}) {
   const inner = el('div', { class: 'edu-header-inner' });
   const brand = el('a', { class: 'edu-brand', href: 'index.html', 'aria-label': 'edulab' });
   brand.append(el('img', { class: 'edu-logo', alt: '', src: 'assets/edulab-logo.png', width: '64', height: '64' }), el('span', { class: 'edu-wordmark', 'aria-hidden': 'true' }, 'edulab'));
+  // opts.title: the page's h1 goes in the bar; a reading page keeps its own heading in the content.
+  const title = opts.title ? [el('h1', { class: 'edu-app-title', 'data-t': opts.title })] : [];
   const nav = el('nav', { class: 'sub-nav', 'data-t-aria': 'navLabel' });
   NAV_PAGES.forEach((p) => {
     const a = el('a', { href: p.href, 'data-nav': p.id, 'data-t': p.key });
@@ -262,7 +262,7 @@ function renderNav(current, opts = {}) {
   seg.append(el('button', { type: 'button', 'data-lang': 'pl' }, 'PL'), el('button', { type: 'button', 'data-lang': 'en' }, 'EN'));
   // opts.tools === false: a page without settings (the explainer) gets no settings or reset button.
   if (opts.tools === false) inner.append(brand, nav, el('span', { class: 'header-spacer' }), seg);
-  else inner.append(brand, nav, el('span', { class: 'header-spacer' }), toggle, reset, seg);
+  else inner.append(brand, ...title, nav, el('span', { class: 'header-spacer' }), toggle, reset, seg);
   header.replaceChildren(inner);
   seg.addEventListener('click', (e) => { const b = e.target.closest('[data-lang]'); if (b) setLang(b.dataset.lang); });
   reset.addEventListener('click', runReset);
@@ -319,7 +319,7 @@ function dropLangQuery() {
   } catch (_) {}
 }
 function mountShare(opts) {
-  const after = opts.after || $('pricesBtn') || $('resetBtn');
+  const after = opts.after || $('resetBtn');
   if (!after) return null;
   const btn = el('button', { type: 'button', class: 'ghost-btn', id: 'shareBtn', 'data-t': 'shareLink' }, t('shareLink'));
   after.after(btn);
@@ -379,7 +379,11 @@ function setDrawer(open, restoreFocus = true) {
 function trapFocus(e) {
   const panel = $('settingsPanel');
   const items = [...panel.querySelectorAll('button, input, select, summary, a[href], [tabindex="0"]')]
-    .filter((n) => !n.disabled && n.getClientRects().length > 0);
+    .filter((n) => {
+      // Controls inside a closed fold still report rectangles in Chrome; only its summary can take focus.
+      const fold = n.closest('details:not([open])');
+      return !n.disabled && n.getClientRects().length > 0 && (!fold || (n.tagName === 'SUMMARY' && n.parentElement === fold));
+    });
   if (!items.length) { e.preventDefault(); return; }
   const first = items[0];
   const last = items[items.length - 1];

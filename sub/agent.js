@@ -9,7 +9,6 @@ const PRESETS = { mail: { runs: 3000, steps: 4 }, report: { runs: 20, steps: 12 
 SubUI.addStrings({
   pl: {
     agentPageTitle: 'Agent / automatyzacja – koszt',
-    agentLead: 'Proces powtarza się wiele razy w miesiącu. Agent wykonuje go w kilku krokach modelu i korzysta z narzędzi. Ile kosztuje jedno uruchomienie, a ile cały miesiąc?',
     groupProcess: 'Proces', agentPresetsLabel: 'Gotowe scenariusze', presetMail: 'Obsługa maili', presetReport: 'Raport sprzedaży', presetInvoice: 'Faktury',
     presetsHint: 'Scenariusze to przykład poglądowy, nie pomiar. Dopasuj liczby do swojego procesu.',
     runs: 'Uruchomienia w miesiącu',
@@ -59,7 +58,6 @@ SubUI.addStrings({
   },
   en: {
     agentPageTitle: 'Agent / automation – cost',
-    agentLead: 'A process repeats many times a month. An agent does it in a few model steps and uses tools. What does one run cost, and what does a whole month cost?',
     groupProcess: 'Process', agentPresetsLabel: 'Ready scenarios', presetMail: 'E-mail handling', presetReport: 'Sales report', presetInvoice: 'Invoices',
     presetsHint: 'The scenarios are an illustrative example, not a measurement. Adjust the numbers to your process.',
     runs: 'Runs per month',
@@ -374,7 +372,7 @@ SubUI.onLangChange(render);
 // ─── Init ───
 document.body.dataset.page = 'agent';
 SubUI.fillSelect(modelSelect, MODELS.map((m) => ({ value: m.name, label: m.name })));
-SubUI.renderNav('agent', { onReset: reset, isDirty: () => !SubCore.isDefaultState(SCHEMAS, state) });
+SubUI.renderNav('agent', { title: 'agentPageTitle', onReset: reset, isDirty: () => !SubCore.isDefaultState(SCHEMAS, state) });
 PriceUI.mountSubPage({ page: 'agent', models: MODELS, builtin: BUILTIN_MODELS, modelSelect, state, defaultModel: AGENT_FIELDS.model.def, sync: () => fields.sync(), onChange });
 SubUI.mountShare({ buildQuery: () => SubCore.serializeQueryState(SCHEMAS, state, { lang: SubUI.getLang(), keepSearch: location.search }) });
 fields = SubUI.bindFields(settingsPanel, SCHEMAS, state, onChange, { isActive });

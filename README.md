@@ -28,7 +28,7 @@ jakości lub przepustowości. Wszystkie kwoty są netto, bez VAT.
   `data-verdict-recommended`, `data-verdict-savings-pct`) oraz wnioski zapisane
   jako zdania.
 - Scenariusz (wartości i wczytany cennik CSV) zapisuje się automatycznie w
-  `localStorage` przeglądarki i wraca po odświeżeniu; „Reset scenariusza” (lub `Alt+R`, z potwierdzeniem przy zmienionych ustawieniach) w
+  `localStorage` przeglądarki i wraca po odświeżeniu; „Resetuj” (lub `Alt+R`, z potwierdzeniem przy zmienionych ustawieniach) w
   nagłówku przywraca domyślne, a „Kopiuj link” tworzy adres URL z bieżącymi parametrami.
 - Pomoc pod polami, słowniczek, pasek bieżących sum przy przewijaniu, skok z
   komunikatu walidacji do pola, kolumna „Sprawdzono” ze źródłem cen w tabeli
@@ -269,8 +269,9 @@ jednej takiej jednostki. Kolejne jednostki zwiększają koszt najmu albo
 zakupu, amortyzacji, energii i wymiany sprzętu; stałe koszty obsługi oraz
 oprogramowania nie są mnożone. Zmiana samego opisu GPU nie zmienia parametrów.
 
-Karty pokazują liczbę jednostek, wykorzystanie w szczycie, limit oraz
-szacowaną liczbę obsługiwanych i dodatkowych użytkowników. Pojemność dotyczy
+Karty pokazują liczbę jednostek, wykorzystanie w szczycie, limit oraz zapas
+użytkowników; szacowana liczba obsługiwanych użytkowników i zastrzeżenia są pod
+przyciskiem **Szczegóły**. Pojemność dotyczy
 bieżącego profilu na osobę (zapytania, kontekst, odpowiedź, język, myślenie,
 godziny i szczyt), **nie liczby jednoczesnych sesji**. Przy braku obciążenia
 tokenami pojemność z przepustowości nie jest wyznaczana. Limit wdrożenia GB10
@@ -298,7 +299,7 @@ potrzebny jest test obciążeniowy własnej konfiguracji.
 - **Autozapis w przeglądarce:** bieżący scenariusz i zaimportowany cennik CSV zapisują się automatycznie w `localStorage` przeglądarki (klucz `edulab-aicalc-scenario-v3`; strony pomocnicze używają `edulab-aicalc-seats-v1` i `edulab-aicalc-agent-v1`). Zapisany scenariusz jest odczytywany przy kolejnym starcie.
   Język PL/EN jest zapisywany niezależnie (`edulab-token-cost-lang`) i ma pierwszeństwo przed językiem zapisanym w scenariuszu, a parametr `?lang=pl` lub `?lang=en` w adresie URL ma pierwszeństwo przed zapisem lokalnym na wszystkich czterech stronach.
 - **Linki do scenariusza (`Kopiuj link`):** przycisk **Kopiuj link** w nagłówku `index.html`, `seats.html` i `agent.html` zapisuje w adresie URL parametry różniące się od domyślnych (np. `?users=100&softwareOn=0`) i kopiuje gotowy link do schowka. Parametry z URL są walidowane przed zastosowaniem; błędne lub nieznane klucze są pomijane. Wartości, których nie ma w linku, są domyślne, a nie zapisane w przeglądarce odbiorcy, więc obie strony widzą te same liczby (cennik CSV i kurs domyślny nie są częścią linku). Po pierwszej zmianie ustawień parametry znikają z adresu i dalej obowiązuje autozapis.
-- **Reset scenariusza / Resetuj (`Alt+R`):** przywraca domyślne ustawienia kalkulatora i zapisuje reset (gdy ustawienia były zmienione, prosi o potwierdzenie). W `index.html` zaimportowany cennik CSV pozostaje zachowany.
+- **Resetuj (`Alt+R`):** przywraca domyślne ustawienia kalkulatora i zapisuje reset (gdy ustawienia były zmienione, prosi o potwierdzenie). W `index.html` zaimportowany cennik CSV pozostaje zachowany.
 - **Cennik wbudowany** to osobny reset CSV w `index.html`: przywraca listę modeli dostarczoną z aplikacją i od razu zapisuje zmianę w przeglądarce.
 
 ## Aktualizacja cen
@@ -365,7 +366,7 @@ ceny, `openai/fast` podwójna, `google-ai-studio/flex`, `/priority`,
 
 ### W przeglądarce
 
-Przycisk **Ceny modeli** w nagłówku `index.html`, `seats.html` i `agent.html`
+Przycisk **Ceny modeli** pod wyborem modelu w `index.html`, `seats.html` i `agent.html`
 (a w `index.html` także **Aktualizuj z OpenRouter** w sekcji „Cennik modeli”)
 otwiera panel. „Pobierz aktualne ceny i kurs” pobiera listę, a potem endpointy zmapowanych
 modeli i kandydatów (najwyżej 4 zapytania naraz, każde z limitem 10 s, całość
@@ -451,8 +452,21 @@ ustawienia zaawansowane oraz operacje scenariusza. Po prawej stronie pozostają
 wyniki, wykresy i porównanie modeli, więc zmiana parametrów nie wypycha
 wyników poza ekran.
 
-Cztery karty wyników pokazują od razu kwoty miesięczne. Przycisk **Szczegóły kosztów**
-rozwija rozbicie kosztów, dzięki czemu wykresy pozostają wyżej na stronie.
+Wyniki zaczynają się od werdyktu i czterech kart z kwotami miesięcznymi; przy
+1366×768 wszystkie cztery ceny widać bez przewijania (od 1280 px karty stoją w
+jednym rzędzie). Przycisk **Szczegóły** rozwija rozbicie kosztów i pozostałe dane
+o pojemności. Pod kartami są tokeny na zapytanie, liczba zapytań, przycisk
+**Założenia i źródła** i słowniczek.
+
+Tytuł kalkulatora stoi w nagłówku obok logo (poniżej 1341 px w `index.html` i
+1301 px na stronach pomocniczych stronę nazywa zaznaczona pozycja nawigacji, a
+tytuł zostaje dla czytników ekranu). W nagłówku są tylko działania dotyczące całej
+strony: nawigacja, Resetuj, Kopiuj link i język. W `seats.html` długość rozmowy i
+parametry serwera GB10 są zwinięte, a podpis pokazuje ich wartości; sekcja z
+błędnym polem nie daje się zwinąć. Żaden tekst nie jest mniejszy niż 14 px.
+
+Skróty klawiszowe: `L` język, `Alt+R` reset, a w `index.html` także `1`–`3`
+scenariusze, `A` założenia i `↑`/`↓` na liście modeli.
 
 Na ekranach o szerokości do 768 px panel staje się wysuwanym panelem ustawień.
 Otwiera go przycisk **Ustawienia**; można go zamknąć przyciskiem w nagłówku,

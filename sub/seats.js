@@ -8,7 +8,6 @@ const OPTIONS = ['sub', 'api', 'local'];
 SubUI.addStrings({
   pl: {
     seatsPageTitle: 'Subskrypcje vs API vs lokalnie',
-    seatsLead: 'Zespół chce asystenta czatu. Co wychodzi taniej: licencje na osobę, własny czat na API czy model na lokalnym serwerze GB10?',
     groupTeam: 'Zespół', groupPlan: 'Plan subskrypcji', plan: 'Plan', customUsd: 'Cena za osobę (USD / mies.)', planCustom: 'Własna cena',
     planChecked: 'Cena sprawdzona {date} – ', planSource: 'źródło', planVerify: 'cena do sprawdzenia',
     needsM365: 'Wymaga licencji Microsoft 365.',
@@ -20,6 +19,8 @@ SubUI.addStrings({
     kwh: 'Cena prądu (PLN / kWh)', localOps: 'Obsługa lokalna (PLN / mies.)', localMaxUsers: 'Osób na jeden serwer',
     optSub: 'Subskrypcja', optApi: 'API + własny czat', optLocal: 'Lokalnie (GB10)',
     winSub: 'subskrypcja', winApi: 'API z własnym czatem', winLocal: 'lokalny serwer GB10', winLocalMany: 'lokalny klaster {units} × GB10',
+    chatLength: 'Długość rozmowy', chatMeta: '{inTok} tokenów wejścia · {outTok} wyjścia',
+    localMeta: '{capex} · {amort} mies. · {people} os. na serwer',
     cheapest: 'Najtańsze', seatUnavailable: 'Niedostępne', perUserMonth: '{value} na osobę miesięcznie', perMonthTotal: '{value} mies.',
     brkSub: '{users} os. × {usd} USD × kurs {fx}',
     // Fractional count takes genitive singular ("312,5 rozmowy"); whole counts use brkApiWhole.
@@ -67,7 +68,6 @@ SubUI.addStrings({
   },
   en: {
     seatsPageTitle: 'Seats vs API vs local',
-    seatsLead: 'A team wants a chat assistant. Which is cheaper: per-person licences, your own chat on the API, or a model on a local GB10 box?',
     groupTeam: 'Team', groupPlan: 'Subscription plan', plan: 'Plan', customUsd: 'Price per person (USD / month)', planCustom: 'Custom price',
     planChecked: 'Price checked {date} – ', planSource: 'source', planVerify: 'price to verify',
     needsM365: 'Requires a Microsoft 365 licence.',
@@ -79,6 +79,8 @@ SubUI.addStrings({
     kwh: 'Electricity price (PLN / kWh)', localOps: 'Local upkeep (PLN / month)', localMaxUsers: 'People per server',
     optSub: 'Seats', optApi: 'API + own chat', optLocal: 'Local (GB10)',
     winSub: 'seats', winApi: 'the API with your own chat', winLocal: 'a local GB10 box', winLocalMany: '{units} local GB10 boxes',
+    chatLength: 'Chat length', chatMeta: '{inTok} input tokens · {outTok} output',
+    localMeta: '{capex} · {amort} months · {people} people per box',
     cheapest: 'Cheapest', seatUnavailable: 'Unavailable', perUserMonth: '{value} / person / month', perMonthTotal: '{value} / month',
     brkSub: '{users} people × {usd} USD × rate {fx}',
     brkApi: '{users} people × {chats} chats/month × {perChat} + {ui} chat upkeep',
@@ -142,6 +144,8 @@ let results = null;
 // ─── DOM refs ───
 const settingsPanel = document.getElementById('settingsPanel');
 const planSelect = document.getElementById('f-plan');
+const chatMeta = document.getElementById('chatMeta');
+const localMeta = document.getElementById('localMeta');
 const modelSelect = document.getElementById('f-model');
 const planNote = document.getElementById('planNote');
 const planChecked = document.getElementById('planChecked');
@@ -282,6 +286,8 @@ function renderVerdict(r) {
 function render() {
   results = compute(state);
   renderPlan(results);
+  chatMeta.textContent = t('chatMeta', { inTok: SubUI.fmtNum(state.inTok), outTok: SubUI.fmtNum(state.outTok) });
+  localMeta.textContent = t('localMeta', { capex: SubUI.money(state.localCapex), amort: SubUI.fmtNum(state.localAmort), people: SubUI.fmtNum(state.localMaxUsers) });
   const modelHint = document.getElementById('h-model');
   if (modelHint) modelHint.textContent = t('hModel') + (results.model.alwaysThinks ? ' ' + t('seatReasoningNote') : '');
   presets.querySelectorAll('[data-preset]').forEach((b) => {
@@ -311,6 +317,8 @@ presets.addEventListener('click', (ev) => {
   fields.sync();
   onChange();
 });
+// A field with an error may not disappear into the fold.
+settingsPanel.querySelectorAll('.settings-fold').forEach((fold) => fold.addEventListener('toggle', () => { if (!fold.open && fold.querySelector('[aria-invalid="true"]')) fold.open = true; }));
 SubUI.onLangChange(render);
 
 // ─── Init ───
@@ -318,7 +326,7 @@ document.body.dataset.page = 'seats';
 // Labels are filled in renderPlan, so they follow the language.
 SubUI.fillSelect(planSelect, SEAT_PLANS.map((p) => ({ value: p.id, label: p.name })).concat({ value: 'custom', label: t('planCustom') }));
 SubUI.fillSelect(modelSelect, MODELS.map((m) => ({ value: m.name, label: m.name })));
-SubUI.renderNav('seats', { onReset: reset, isDirty: () => !SubCore.isDefaultState(SCHEMAS, state) });
+SubUI.renderNav('seats', { title: 'seatsPageTitle', onReset: reset, isDirty: () => !SubCore.isDefaultState(SCHEMAS, state) });
 PriceUI.mountSubPage({ page: 'seats', models: MODELS, builtin: BUILTIN_MODELS, modelSelect, state, defaultModel: SEAT_FIELDS.model.def, sync: () => fields.sync(), onChange });
 SubUI.mountShare({ buildQuery: () => SubCore.serializeQueryState(SCHEMAS, state, { lang: SubUI.getLang(), keepSearch: location.search }) });
 renderPlan(compute(state));

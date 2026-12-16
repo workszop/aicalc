@@ -450,8 +450,9 @@ function mount(opts) {
     if (box.dataset.fx !== undefined && view.fx) view.fx.checked = box.checked;
     syncApply();
   });
-  // Page shortcuts (L, 1-3, Alt+R) must not fire behind the modal; Esc closes it natively.
-  dialog.addEventListener('keydown', (e) => { if (e.key !== 'Escape') e.stopPropagation(); });
+  // Page keys (L, 1-3, Alt+R, and Esc for the settings drawer) must not act behind the modal.
+  // The browser closes a modal dialog on Esc by itself, whether or not the event bubbles.
+  dialog.addEventListener('keydown', (e) => e.stopPropagation());
   dialog.addEventListener('click', (e) => { if (e.target === dialog) close(); });
   dialog.addEventListener('close', () => opts.trigger.focus());
 
@@ -459,12 +460,15 @@ function mount(opts) {
   return { refresh, open, close, load, dialog };
 }
 
-// Sub pages: a header button next to Resetuj; the page's SubCore.MODELS array is swapped in place,
+// Sub pages: a button under the model field; the page's SubCore.MODELS array is swapped in place,
 // so every module that destructured MODELS sees the new list. o.page names the page for takeFx.
 function mountSubPage(o) {
   const UI = globalThis.SubUI;
-  const trigger = el('button', { type: 'button', class: 'ghost-btn', id: 'pricesBtn', 'data-t': 'ppBtn' }, UI.t('ppBtn'));
-  document.getElementById('resetBtn').after(trigger);
+  const trigger = el('button', { type: 'button', class: 'ghost-btn prices-btn', id: 'pricesBtn', 'data-t': 'ppBtn' }, UI.t('ppBtn'));
+  // After the model's hint when it has one, so that field, hint and button read in that order.
+  const field = o.modelSelect.closest('.field');
+  const hint = field.nextElementSibling;
+  (hint && hint.classList.contains('hint') ? hint : field).after(trigger);
   const swap = (next) => {
     o.models.splice(0, o.models.length, ...next);
     UI.fillSelect(o.modelSelect, o.models.map((m) => ({ value: m.name, label: m.name })));

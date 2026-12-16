@@ -97,7 +97,7 @@ SEATS_FLOW = r"""
     const defaults = core.defaultsOf(...schemas);
     ['minPerDay', 'adoption', 'hourlyRate'].forEach((id) => expect(!$(`[data-field="${id}"]`), `seats still has the ${id} field`));
     ['roiOn', 'benefitMonthly', 'setup', 'training', 'ramp', 'horizon'].forEach((id) => expect(!$(`[data-field="${id}"]`), `seats still has the ${id} field`));
-    expect(!/zwrot/i.test($('.page-head').textContent + document.title), 'seats head still promises a return');
+    expect(!/zwrot/i.test($('.edu-app-title').textContent + document.title), 'seats head still promises a return');
     // plan source line and note
     const checked = $('#planChecked');
     expect(checked.querySelector('a[target="_blank"][rel~="noopener"]'), 'plan source link missing');
@@ -118,6 +118,9 @@ SEATS_FLOW = r"""
     expect(document.body.dataset.state === 'ready', 'inactive customUsd still blocks');
     setField('plan', 'custom'); setField('customUsd', 30);
     setField('plan', 'chatgpt-business');
+    // folded settings: closed at first, named by their values, and never hiding a field with an error
+    const fold = $('#localSettings');
+    expect(!fold.open && !$('#chatSettings').open && /\d/.test($('#localMeta').textContent) && /\d/.test($('#chatMeta').textContent), 'settings folds');
     // chatsPerDay 40 -> winner equals the core recomputation
     const heavy = Object.assign({}, defaults, { chatsPerDay: 40 });
     click('[data-preset="40"]');
@@ -204,9 +207,7 @@ AGENT_FLOW = r"""
     const card = $('#agentCard');
     const near = (a, b) => Math.abs(Number(a) - b) < 0.011;
     expect(document.body.dataset.page === 'agent', 'body[data-page] is not agent');
-    const leadNode = $('.page-head .edu-lead');
-    expect(leadNode && !/\bN\b/.test(leadNode.textContent) && /powtarza się/.test(leadNode.textContent), `agent lead still has a literal N: ${leadNode && leadNode.textContent}`);
-    expect(!/ręczn|człowiek|ludzi|godzin/i.test(leadNode.textContent), `agent lead mentions manual work or people's time: ${leadNode.textContent}`);
+    expect($('.edu-header h1').textContent === 'Agent / automatyzacja – koszt' && !$('.page-head'), 'the title is not in the bar');
     expect(document.body.dataset.state === 'ready', 'body[data-state] is not ready on load');
     expect(card && near(card.dataset.monthly, 1237.01), `monthly ${card && card.dataset.monthly}`);
     expect(card.dataset.perRun === '0.4685', `per run ${card.dataset.perRun}`);
@@ -274,7 +275,7 @@ AGENT_FLOW = r"""
     expect(!$('#agentBars') && !/Ręcznie|Kontrola człowieka|godzin/i.test($('#app').textContent), 'manual / review copy or bars still on the page');
     expect(/LLM .* · narzędzia .* · platforma/.test(card.textContent), `breakdown is not LLM · narzędzia · platforma: ${card.textContent}`);
     ['roiOn', 'benefitMonthly', 'setup', 'training', 'ramp', 'horizon'].forEach((id) => expect(!$(`[data-field="${id}"]`), `agent still has the ${id} field`));
-    expect(!/zwrot/i.test($('.page-head').textContent + document.title) && document.title === 'Agent / automatyzacja – koszt', `agent title: ${document.title}`);
+    expect(!/zwrot/i.test($('.edu-app-title').textContent + document.title) && document.title === 'Agent / automatyzacja – koszt', `agent title: ${document.title}`);
     // steps section: five non-empty items in both languages, switching with the language
     const stepTexts = () => [...document.querySelectorAll('#agentSteps li')].map((li) => li.textContent.trim());
     const stepsPl = stepTexts();
@@ -430,16 +431,20 @@ window.addEventListener('load', async () => {
     expect(document.body.dataset.prices === 'builtin', `body data-prices ${document.body.dataset.prices}`);
     expect(card.dataset.monthly === '487.64', `built-in monthly ${card.dataset.monthly}`);
     expect(panel() && panel().dataset.state === 'idle', 'panel missing or not idle');
-    expect($('#pricesBtn') && $('#resetBtn').nextElementSibling === $('#pricesBtn'), 'Ceny modeli button is not next to Resetuj');
+    expect($('#pricesBtn') && $('#modelNote').nextElementSibling === $('#pricesBtn'), 'Ceny modeli button is not under the model field');
     expect($('#pricesBtn').textContent === 'Ceny modeli', `button label ${$('#pricesBtn').textContent}`);
     expect($('#priceStatus').textContent === 'Ceny wbudowane, sprawdzone 2026-09-13', `status ${$('#priceStatus').textContent}`);
     expect($('#priceRestore').disabled, 'restore enabled without a store');
     expect(/Ceny pochodzą od twórcy modelu \(np\. DeepSeek, OpenAI, Anthropic\), pobrane przez OpenRouter\./.test($('.pp-intro').textContent), `intro ${$('.pp-intro').textContent}`);
     setField('model', HAIKU);
+    if ($('#settingsToggle').offsetParent) click('#settingsToggle'); // on a phone the button is in the settings drawer
     const before = card.dataset.monthly;
     const builtinHaiku = SubCore.MODELS.find((m) => m.name === HAIKU);
     click('#pricesBtn');
     expect(panel().open && document.activeElement === $('#priceFetch'), 'panel did not open with focus on fetch');
+    const drawerState = $('#app').dataset.settings;
+    panel().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    expect($('#app').dataset.settings === drawerState, 'Esc in the price panel closed the settings drawer behind it');
     click('#priceFetch');
     expect(panel().dataset.state === 'loading' && panel().getAttribute('aria-busy') === 'true', `state ${panel().dataset.state} right after fetch`);
     expect($('#priceMsg').getAttribute('aria-live') === 'polite' && /Pobieram/.test($('#priceMsg').textContent), 'loading message');
@@ -566,7 +571,7 @@ window.addEventListener('load', async () => {
   try {
     const api = () => $('#seatCards [data-option="api"]').dataset.monthly;
     expect(Math.abs(Number(api()) - 835.70) < 0.011, `built-in api ${api()}`);
-    expect($('#resetBtn').nextElementSibling === $('#pricesBtn'), 'button not next to Resetuj');
+    expect($('#h-model').nextElementSibling === $('#pricesBtn'), 'button not under the model field');
     click('#pricesBtn');
     click('#priceFetch');
     await until(() => panel().dataset.state !== 'loading', 'fetch');

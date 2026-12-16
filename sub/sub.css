@@ -96,23 +96,23 @@
   --align-end: right;
   --font-code-size: .92em;
   --wordmark-size: 22px;
-  --title-size: clamp(2.3rem, 5vw, 3.3rem);
   --lead-size: 1.15rem;
   --sidebar-width: 320px;
   --header-height: 81px;
-  --tag-size: 12px;
-  --label-size: 12px;
-  --field-label-size: 13px;
-  --pill-sm-size: 13px;
+  --app-title-size: 21px;
+  --tag-size: 14px;
+  --label-size: 14px;
+  --field-label-size: 14px;
+  --pill-sm-size: 14px;
   --chevron-size: 18px;
-  --small-size: 12.5px;
-  --tiny-size: 12px;
+  --small-size: 14px;
+  --tiny-size: 14px;
   --body-tight-size: 15px;
   --stat-size: 20px;
   --total-size: 34px;
   --disclosure-size: 15px;
-  --chart-tick-size: 11px;
-  --chart-label-size: 12px;
+  --chart-tick-size: 14px;
+  --chart-label-size: 14px;
   --chart-tick-align: end;
   --chart-x-align: middle;
   --line-height-body: 1.6;
@@ -142,7 +142,7 @@
   --display-font:  clamp(48px, 6vw, 72px);
   --h1: 44px; --h2: 33px; --h3: 25px; --h4: 19px;
   --body-lg: 18px; --body: 16px; --body-sm: 14px;
-  --caption: 13px; --overline: 12px;
+  --caption: 14px; --overline: 14px;
 }
 
 /* ============================================================
@@ -169,6 +169,9 @@ main { flex: 1; min-height: 0; display: grid; grid-template-columns: var(--sideb
 .sec-title { font-family: var(--font-display); font-weight: 600; font-size: var(--h4); color: var(--ink); margin: 0; letter-spacing: -.01em; }
 
 /* ─── Header nav ─── */
+/* App title: in the bar, next to the wordmark. Where the bar has no room the current nav link names the page. */
+.edu-app-title { flex: 0 1 auto; min-width: 0; margin: 0; padding-left: 14px; border-left: 1px solid var(--line-2); font-family: var(--font-display); font-weight: 700; font-size: var(--app-title-size); letter-spacing: -.02em; line-height: 1.2; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 1300px) { .edu-app-title { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; clip-path: inset(50%); } }
 .sub-nav { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; margin-left: var(--sp-4); }
 .sub-nav a { font-family: var(--font-sans); font-weight: 600; font-size: var(--body-sm); color: var(--ink-2); text-decoration: none; padding: 7px 12px; border-radius: var(--r-pill); border: 1px solid var(--transparent); white-space: nowrap; transition: background-color .15s; }
 .sub-nav a:hover { background: var(--paper-2); }
@@ -207,7 +210,6 @@ input[aria-invalid="true"], select[aria-invalid="true"] { border-color: var(--re
 .chip-win { background: var(--success-chip); color: var(--success-chip-ink); }
 .chip-warn { background: var(--red-soft); color: var(--red-ink); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-footer.shortcuts { color: var(--ink-3); font-size: var(--small-size); text-align: var(--align-start); margin-top: var(--sp-6); }
 
 /* Accent boxes: the colour goes all the way around, never a left-only stripe. */
 [data-accent] { border: 1.5px solid var(--accent, var(--line-2)); }
@@ -231,6 +233,20 @@ details.panel[open] { padding-bottom: 16px; }
 #checksResults { padding-left: 0; list-style: none; font-size: var(--body-sm); color: var(--ink-2); }
 #checksResults li[data-pass="false"] { color: var(--red-600); font-weight: 600; }
 
+/* ─── Folded settings section (as on index.html) ─── */
+.settings-fold { border: 1.5px solid var(--line-2); border-radius: var(--r-md); margin-bottom: var(--sp-6); overflow: hidden; }
+#localSettings { border-color: var(--yellow); }
+.settings-fold > summary { cursor: pointer; list-style: none; display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 10px 14px; font-weight: 700; font-size: var(--body-sm); color: var(--ink); }
+.settings-fold > summary::-webkit-details-marker { display: none; }
+.settings-fold > summary::after { content: '›'; grid-column: 2; grid-row: 1; color: var(--ink-3); font-size: var(--chevron-size); line-height: 1; transition: transform .15s; }
+.settings-fold[open] > summary::after { transform: rotate(90deg); }
+.settings-fold > summary:hover, .settings-fold[open] > summary { background: var(--paper-2); }
+.settings-fold > summary:focus-visible { outline: 3px solid var(--transparent); outline-offset: -3px; box-shadow: inset 0 0 0 3px var(--ink); }
+.settings-fold > summary .sum-meta { grid-column: 1 / -1; font-weight: 500; color: var(--ink-3); }
+.settings-fold[open] > summary .sum-meta { display: none; }
+.settings-fold-body { padding: var(--sp-3) 14px var(--sp-2); }
+.prices-btn { padding: 6px 12px; margin: 0 0 var(--sp-3); }
+
 /* ─── Settings sidebar and results workspace ─── */
 #settingsPanel { min-height: 0; overflow-y: auto; overscroll-behavior: contain; border-right: 1px solid var(--line); background: var(--surface); scrollbar-gutter: stable; }
 .settings-head { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); padding: var(--sp-4) var(--sp-5); background: var(--surface); border-bottom: 1px solid var(--line); }
@@ -241,10 +257,11 @@ details.panel[open] { padding-bottom: 16px; }
 .group-title { font-family: var(--font-sans); font-weight: 700; font-size: var(--label-size); color: var(--ink-3); margin: 0 0 var(--sp-2); padding: 0 2px; display: flex; align-items: center; gap: 8px; }
 .group-title::after { content: ''; flex: 1; height: 1px; background: var(--line); }
 .settings-body .edu-seg { margin-bottom: var(--sp-3); }
-.settings-body .edu-seg button { padding: 6px 8px; flex: 1 1 0; min-width: 0; font-size: var(--small-size); line-height: var(--line-height-tight); }
+.settings-body .edu-seg button { padding: 6px 4px; flex: 1 1 auto; min-width: 0; font-size: var(--small-size); line-height: var(--line-height-tight); }
 .settings-body .edu-seg { display: flex; flex-wrap: nowrap; }
 .settings-body .hint { margin-bottom: var(--sp-2); }
-#resultsPanel { min-width: 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--sp-6) clamp(20px, 2.5vw, 40px) var(--sp-8); scrollbar-gutter: stable; }
+/* Hidden helper text is positioned against the panel; otherwise it stretches the page behind it. */
+#resultsPanel { position: relative; min-width: 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--sp-6) clamp(20px, 2.5vw, 40px) var(--sp-8); scrollbar-gutter: stable; }
 #settingsToggle, #settingsClose, #settingsBackdrop { display: none; }
 #resultsPanel:focus-visible { outline: 3px solid var(--transparent); box-shadow: var(--focus-ring); }
 @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
@@ -255,7 +272,7 @@ details.panel[open] { padding-bottom: 16px; }
   .sub-nav { margin-left: 0; }
 }
 /* Compact header: the nav, the buttons and PL/EN share one row on ordinary laptop widths. */
-@media (min-width: 769px) and (max-width: 1200px) {
+@media (min-width: 769px) and (max-width: 1500px) {
   .edu-header-inner { gap: 8px; }
   .sub-nav { margin-left: 0; gap: 0; }
   .sub-nav a { font-size: var(--small-size); padding: 6px 8px; }
@@ -269,7 +286,8 @@ details.panel[open] { padding-bottom: 16px; }
   .edu-header .edu-logo { width: 48px; height: 48px; }
   .edu-header .edu-wordmark { display: none; }
   .edu-header .ghost-btn, .edu-header .edu-seg button { font-size: var(--small-size); padding: 8px 10px; }
-  .sub-nav { order: 10; flex: 1 1 100%; margin: 0; gap: 2px; }
+  .sub-nav { order: 10; flex: 1 1 calc(100% - 110px); min-width: 0; margin: 0; gap: 2px; }
+  .edu-header .edu-seg { order: 11; flex-wrap: nowrap; }
   .sub-nav a { font-size: var(--small-size); padding: 5px 9px; }
   #settingsToggle, #settingsClose { display: inline-flex; }
   #settingsToggle { background: var(--yellow); color: var(--yellow-ink); border-color: var(--yellow); }
@@ -280,6 +298,13 @@ details.panel[open] { padding-bottom: 16px; }
   .card { padding: var(--sp-4); }
   .app-title { font-size: var(--h3); }
   .edu-lead { font-size: var(--body); }
+}
+@media (max-width: 380px) {
+  .edu-header-inner { padding-inline: var(--sp-2); gap: 6px; }
+  .edu-header .edu-logo { width: 38px; height: 38px; }
+  .edu-header .ghost-btn, .edu-header .edu-seg button { padding: 6px 7px; }
+  .sub-nav { flex-basis: calc(100% - 90px); }
+  .sub-nav a { padding: 4px 6px; }
 }
 @media (prefers-reduced-motion: reduce) { #app[data-settings="open"] #settingsPanel { animation: none; } }
 
